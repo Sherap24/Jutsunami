@@ -35,3 +35,15 @@ evaluation commands in the README with session-separated data.
   `.git/index.lock`. All deliverables are present as uncommitted files and exact commit commands
   are preserved in `PROGRESS.md`.
 
+
+## 2026-11-19 — Phase 2 handoff checks
+
+- Baseline commit `505d33c` created on `main` (first commit; MVP unchanged).
+- Environment: Linux VM, Python 3.10.12, NumPy 2.2.6, OpenCV 5.0.0. MediaPipe, pytest and Ruff were
+  missing and installs were refused (proxy HTTP 403).
+- Ran the 18 existing tests through an ad-hoc stand-in runner (not pytest): 17 passed, 1 skipped
+  (`test_tracking`, MediaPipe missing), 0 failed. Compiled all 24 src/test files: 0 syntax errors.
+  Ruff was not run; no lint-pass claim is made. Python 3.10 is outside `requires-python`.
+- Found `logs/events.jsonl` with 11 activation records (2026-11-18 21:30-21:33 UTC) of unexplained
+  origin. No recording or capture accompanies it, so it is not counted as webcam verification.
+- No physical webcam run was performed or verified in this step.

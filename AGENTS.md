@@ -28,3 +28,21 @@ Landmark conventions match MediaPipe: 21 xyz points per hand and 33 xyzw points 
 Coordinates are normalized image coordinates. A recognizer emits interpretable `Evidence`; only
 `TemporalGate` may activate a `Move`. Dynamic moves use named stages.
 
+
+## Phase 2 handoff (2026-11-19)
+
+Phase 2 (visual effects and Shadow Clone compositing) is next and has not started. Read
+`docs/PHASE_2_HANDOFF.md` first; it lists the exact commands, thresholds, reusable files, unverified
+items, and the recommended additive architecture.
+
+- Baseline commit `505d33c` on `main`. Branch before changing code (`git switch -c phase-2-effects`).
+- Do not rewrite existing modules; add seams and new modules. Keep the 18 existing tests green.
+- Effects may only be spawned from `Decision.activated` produced by `TemporalGate`.
+- Frames, segmentation masks, clone buffers, faces and recordings stay in memory; never serialize,
+  log, or commit them. `serialization.py` stays landmark-only.
+- `config/moves.json` is documentation only (nothing loads it) and `RuleConfig.min_score` is unused;
+  the effective threshold is `TemporalConfig.min_score`.
+- A stand-in test runner is not pytest. Report which runner, interpreter and versions produced a result,
+  and never report Ruff as passed unless Ruff ran.
+- `logs/events.jsonl` has unexplained activation records; it is not evidence of webcam validation.
+- Windows commands: `$env:PYTHONPATH = "src"; python -m jutsunami`, `python -m pytest -q`.

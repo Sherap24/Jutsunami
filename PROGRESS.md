@@ -1,11 +1,13 @@
 # Jutsunami progress
 
-Last updated: 2026-11-18
+Last updated: 2026-11-19
 
 ## Current phase
 
-Milestones 0–4 and the feasible documentation portion of Milestone 5 are implemented. The project
-is automation-verified but not physically webcam-verified because no camera is exposed.
+Phase 1 (MVP) is complete and committed as baseline `505d33c`. **Phase 2 (visual effects and Shadow
+Clone compositing) has not started**; a full handoff is in [docs/PHASE_2_HANDOFF.md](docs/PHASE_2_HANDOFF.md).
+The project is automation-verified only. It is **not** physically webcam-verified by any recorded,
+reproducible run.
 
 ## Completed
 
@@ -18,50 +20,57 @@ is automation-verified but not physically webcam-verified because no camera is e
 - Added explicit unknown rejection, ambiguity margin, ordered sequence validation, consecutive-frame
   stability, cooldown, reset/pause, overlay/effect toggles, and clean resource release.
 - Added deterministic synthetic fixtures and 18 automated tests.
-- Added professional setup, methodology, architecture, experiment, limitation, and CV documentation.
+- Added setup, methodology, architecture, experiment, limitation, and CV documentation.
+- 2026-11-19: committed the MVP baseline and wrote the Phase 2 handoff (no application code changed).
 
 ## Remaining
 
-- Run live with a physical webcam and tune on development recordings.
-- Collect participant/session-separated labeled data and report real precision/recall/F1, false
-  activations, trigger latency, FPS, position robustness, and partial-visibility robustness.
-- Run Ruff in an environment where declared dev dependencies can be installed.
-- Optionally record an original demonstration after consent and validation.
+- Phase 2: segmentation, frame history, effects layer, Shadow Clone compositor (see handoff section 8).
+- Run live with a physical webcam, record the run, and tune only on development recordings.
+- Collect participant/session-separated labeled data; report real precision/recall/F1, false
+  activations/min, trigger latency, FPS, position and partial-visibility robustness.
+- Run Ruff and pytest in a networked Python 3.11/3.12 environment and record the real output.
+- Push to a remote so the CI workflow can run for the first time.
 
 ## Blockers
 
-- OpenCV camera index 0: `Camera index out of range`; no camera device is exposed.
-- Package download blocked by environment network policy (WinError 10013); Ruff unavailable.
-- Git metadata is read-only in this sandbox; `git add`/`git commit` failed because `.git/index.lock`
-  could not be created. Source files remain uncommitted.
+- No camera was exposed to the sessions that produced this handoff; no camera verification was done.
+- `logs/events.jsonl` (git-ignored) contains 11 activation records from 2026-11-18 21:30-21:33 UTC that
+  postdate the "no camera" note. Origin unexplained; not accepted as verification. Ask the user.
+- Package installs are blocked in the handoff environment (proxy HTTP 403): Ruff, pytest and MediaPipe
+  were unavailable there.
+- Git cannot delete files inside `.git` in that environment: leftover `.git/stale-*` lock files and
+  `tmp_obj_*` files exist (harmless; see handoff section 9).
 
 ## Tests and evidence
 
-- `python -m pytest -q`: 18 passed in 1.37 s on the final run.
-- `python -m compileall -q src tests`: passed.
-- MediaPipe 0.10.14 Holistic constructor/close: passed; XNNPACK CPU delegate created.
-- MediaPipe blank-frame inference: passed; returned a valid observation with no landmarks.
-- Camera open/read probe: failed (`camera_opened False`, `frame_read False`).
-- Synthetic tests are logic verification only, not real-world accuracy.
+Reproduced 2026-11-19 (Linux VM, Python 3.10.12, NumPy 2.2.6, OpenCV 5.0.0; MediaPipe/pytest/Ruff absent):
+
+- Existing 18 tests via an ad-hoc stand-in runner (**not pytest**): 17 passed, 0 failed, 1 skipped
+  (`test_tracking`, MediaPipe missing).
+- Syntax compile of 24 src/test files: 0 failures. `ruff check .`: **not run**. A manual >100-character
+  scan found no hits but is not a lint pass.
+
+Claimed earlier, **not re-run in this handoff**: `python -m pytest -q` 18 passed in 1.37 s (Python
+3.12.6, pytest 9.0.3); MediaPipe 0.10.14 Holistic init and blank-frame inference passed; camera
+index 0 probe failed at that time.
+
+Synthetic tests are logic verification only, not real-world accuracy.
 
 ## Latest verified functionality
 
 All four rules rank their controlled positive fixture first; controlled unknown is below threshold;
 Kamehameha cannot activate without a recent charge; ambiguous candidates cannot trigger; cooldown,
-pause/reset, validation, and serialization behave as specified.
+pause/reset, validation, and serialization behave as specified (synthetic landmarks only).
 
 ## Next action
 
-On a webcam-equipped machine, install the declared environment, run `jutsunami`, capture independent
-positive and unknown sessions, and execute `jutsunami-evaluate` before changing thresholds.
+Start Phase 2 by following [docs/PHASE_2_HANDOFF.md](docs/PHASE_2_HANDOFF.md) section 10: verify git state,
+reproduce the checks in a networked environment, resolve the `events.jsonl` question, then branch.
 
 ## Commits
 
-No commit exists. Attempted milestone commit `feat: implement four-franchise Jutsunami MVP`, but
-Git failed with `Unable to create .git/index.lock: Permission denied`. On a writable checkout, run:
-
-```powershell
-git add .
-git commit -m "feat: implement four-franchise Jutsunami MVP"
-```
-
+- `505d33c89218f3f2038d5fb07c9f7cdbd3f9681f` on `main`: `feat: implement four-franchise Jutsunami MVP`
+  (first commit; baseline).
+- Next commit on `main`: Phase 2 handoff (this file, `AGENTS.md`, `docs/PHASE_2_HANDOFF.md`,
+  `docs/experiment_log.md`). Find its hash with `git log -1 --format=%H -- docs/PHASE_2_HANDOFF.md`.
