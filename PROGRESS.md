@@ -74,3 +74,14 @@ reproduce the checks in a networked environment, resolve the `events.jsonl` ques
   (first commit; baseline).
 - Next commit on `main`: Phase 2 handoff (this file, `AGENTS.md`, `docs/PHASE_2_HANDOFF.md`,
   `docs/experiment_log.md`). Find its hash with `git log -1 --format=%H -- docs/PHASE_2_HANDOFF.md`.
+
+## Phase 2 status (branch `phase-2-effects`, local commits only, nothing pushed)
+
+Implemented: `src/jutsunami/vfx/` (registry, lifecycle, sprites, compositing, segmentation, placement,
+Shadow Clone, Kamehameha charge + beam, Unlimited Void, Gear Second), integrated in `app.py`
+(`--vfx {full,low,off,legacy}`, `--clone-hold`, `--no-segmentation`, `--profile`, key `V`).
+Tests: 120 passed, 1 skipped via an ad-hoc runner on a Linux VM (not pytest/ruff).
+See `docs/PHASE_2_PLAN.md`, `docs/vfx_research.md`, `docs/vfx_evaluation.md`.
+
+Unverified: physical webcam, real MediaPipe masks, real-hand recognition, live FPS, pytest/ruff on Windows.
+Known: Kamehameha gate is ambiguous with shadow_clone on the synthetic pose (thresholds untouched).

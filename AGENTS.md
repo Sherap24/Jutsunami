@@ -46,3 +46,10 @@ items, and the recommended additive architecture.
   and never report Ruff as passed unless Ruff ran.
 - `logs/events.jsonl` has unexplained activation records; it is not evidence of webcam validation.
 - Windows commands: `$env:PYTHONPATH = "src"; python -m jutsunami`, `python -m pytest -q`.
+
+## Phase 2 notes
+- New code lives in `src/jutsunami/vfx/`; Phase 1 recognition files are untouched. Recognition emits events
+  (`vfx/events.py`); `EffectManager` dispatches to registered effects.
+- Run: `python -m jutsunami --vfx full|low|off|legacy [--clone-hold S] [--no-segmentation] [--profile]`; key `V` cycles quality.
+- Demo/benchmark: `python -m jutsunami.vfx.demo --out docs/assets/vfx`, `python -m jutsunami.vfx.benchmark`.
+- Never claim webcam verification without a real run; see `docs/vfx_evaluation.md`.

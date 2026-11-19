@@ -102,3 +102,9 @@ This is an independent educational fan project. Franchise and technique names id
 inspiration and belong to their respective owners. Jutsunami code is MIT licensed. MediaPipe is
 used under Apache-2.0; no source code or assets were copied from the reviewed fan projects.
 
+
+## Phase 2 visual effects
+
+Flags: `--vfx {full,low,off,legacy}`, `--clone-hold SECONDS`, `--no-segmentation`, `--profile`.
+Keys: `V` cycles VFX quality, `E` toggles effects, `R` resets. Synthetic demo sheets:
+`python -m jutsunami.vfx.demo --out docs/assets/vfx`. Details: `docs/vfx_evaluation.md`.
