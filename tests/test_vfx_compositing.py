@@ -84,3 +84,20 @@ def test_glow_canvas_master_zero_draws_nothing() -> None:
     canvas = GlowCanvas((0, 0, 50, 50), 0.5)
     canvas.circle((25, 25), 10, (255, 255, 255))
     assert canvas.composite(frame, master=0.0) is False and frame.sum() == 0
+
+
+def test_prepared_blend_matches_reference_blend() -> None:
+    from jutsunami.vfx.compositing import PreparedSprite, blend_prepared
+    rng = np.random.default_rng(0)
+    bgr = rng.integers(0, 255, (40, 50, 3), dtype=np.uint8)
+    alpha = np.zeros((40, 50), np.float32)
+    alpha[5:35, 8:44] = 1.0
+    alpha[5:35, 8:12] = np.linspace(0.1, 0.9, 4)  # feathered edge
+    sprite = PreparedSprite(bgr, alpha)
+    for x, y, op in ((10, 10, 1.0), (10, 10, 0.6), (-12, -8, 0.9), (50, 40, 0.8)):
+        ref = rng.integers(0, 255, (60, 70, 3), dtype=np.uint8)
+        fast = ref.copy()
+        blend_alpha(ref, bgr, alpha, x, y, op)
+        blend_prepared(fast, sprite, x, y, op)
+        assert np.abs(ref.astype(int) - fast.astype(int)).max() <= 2, (x, y, op)
+    assert blend_prepared(np.zeros((10, 10, 3), np.uint8), sprite, 100, 100) is False

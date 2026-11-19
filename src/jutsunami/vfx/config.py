@@ -42,7 +42,7 @@ class VfxConfig:
 
     # Unlimited Void
     void_duration_s: float = 3.5
-    void_darkness: float = 0.6
+    void_darkness: float = 0.7
     void_user_visibility: float = 0.8
 
     # Gear Second

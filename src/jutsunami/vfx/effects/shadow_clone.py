@@ -7,8 +7,8 @@ from concurrent.futures import Future
 import cv2
 import numpy as np
 
-from ..compositing import (blend_alpha, ease_out, ease_out_back, envelope, protect_alpha,
-                           scale_cutout)
+from ..compositing import (PreparedSprite, blend_alpha, blend_prepared, ease_out,
+                           ease_out_back, envelope, protect_alpha)
 from ..config import VfxConfig
 from ..context import EffectContext
 from ..events import EffectEvent
@@ -36,7 +36,7 @@ class ShadowCloneEffect(Effect):
         self._smoke = SmokeField(sheet)
         self._plan: PlacementPlan | None = None
         self._plan_key: tuple | None = None
-        self._scaled: dict[tuple[int, int], tuple[np.ndarray, np.ndarray]] = {}
+        self._scaled: dict[tuple[int, int], PreparedSprite] = {}
         self._bursts: set[str] = set()
         if future is None or captured_frame is None:
             self._fail("no captured frame available", started_at)
@@ -72,9 +72,11 @@ class ShadowCloneEffect(Effect):
         if self.retired_done(now):
             return True
         if self.state == "failed":
-            return now - (self.failed_at or now) > self.config.fallback_banner_s
+            return self.failed_at is not None and now - self.failed_at > self.config.fallback_banner_s
         if self.state == "ready":
-            return now - (self.ready_at or now) >= self._total()
+            # let the dissolve smoke finish so nothing pops out when the clones end
+            return (self.ready_at is not None and now - self.ready_at >= self._total()
+                    and not self._smoke.puffs)
         return False
 
     def on_event(self, event: EffectEvent, now: float) -> bool:
@@ -99,21 +101,21 @@ class ShadowCloneEffect(Effect):
         self._scaled.clear()
         return self._plan
 
-    def _sprite(self, ctx: EffectContext, placement, pop: float):
+    def _sprite(self, placement, pop: float) -> PreparedSprite:
+        """Scaled, prepared cutout; the pop scale is quantised so each size is built only once."""
         cut = self.cutout
         assert cut is not None
-        base = placement.width / max(cut.bgr.shape[1], 1)
-        key = (placement.width, placement.height)
-        if key not in self._scaled:
-            bgr = cv2.resize(cut.bgr, (placement.width, placement.height),
-                             interpolation=cv2.INTER_AREA if base < 1 else cv2.INTER_LINEAR)
-            alpha = cv2.resize(cut.alpha, (placement.width, placement.height),
-                               interpolation=cv2.INTER_LINEAR)
-            self._scaled[key] = (bgr, alpha)
-        bgr, alpha = self._scaled[key]
-        if abs(pop - 1.0) > 0.01:
-            bgr, alpha = scale_cutout(bgr, alpha, pop)
-        return bgr, alpha
+        q = round(pop * 24) / 24.0
+        key = (max(1, int(round(placement.width * q))), max(1, int(round(placement.height * q))))
+        sprite = self._scaled.get(key)
+        if sprite is None:
+            interp = cv2.INTER_AREA if key[0] < cut.bgr.shape[1] else cv2.INTER_LINEAR
+            sprite = PreparedSprite(
+                cv2.resize(cut.bgr, key, interpolation=interp),
+                np.clip(cv2.resize(cut.alpha, key, interpolation=cv2.INTER_LINEAR), 0.0, 1.0),
+            )
+            self._scaled[key] = sprite
+        return sprite
 
     # -- rendering -----------------------------------------------------------------------------
     def render(self, frame: np.ndarray, ctx: EffectContext) -> None:
@@ -141,14 +143,19 @@ class ShadowCloneEffect(Effect):
             m = 0.04 * ctx.min_dim
             protect = (live_box[0] - m, live_box[1] - m, live_box[2] + m, live_box[3] + m)
         for index, placement in enumerate(plan.placements):
-            bgr, alpha = self._sprite(ctx, placement, pop)
-            h, w = alpha.shape[:2]
+            sprite = self._sprite(placement, pop)
+            h, w = sprite.h, sprite.w
             cx = placement.x + placement.width / 2
             bottom = placement.y + placement.height + (1.0 - in_phase) * 0.04 * placement.height
             x, y = int(round(cx - w / 2)), int(round(bottom - h))
-            if protect is not None:
-                alpha = protect_alpha(alpha, (x, y), protect, 0.03 * ctx.min_dim)
-            blend_alpha(frame, bgr, alpha, x, y, opacity * min(1.0, in_phase * 1.4))
+            draw_opacity = opacity * min(1.0, in_phase * 1.4)
+            if protect is not None and not (protect[2] <= x or protect[0] >= x + w
+                                            or protect[3] <= y or protect[1] >= y + h):
+                # rare: clone overlaps the live user, so carve a feathered hole (slower path)
+                alpha = protect_alpha(sprite.alpha, (x, y), protect, 0.03 * ctx.min_dim)
+                blend_alpha(frame, sprite.bgr, alpha, x, y, draw_opacity)
+            else:
+                blend_prepared(frame, sprite, x, y, draw_opacity)
             box = (x, y + 0.15 * h, x + w, y + h)
             if f"in{index}" not in self._bursts:
                 self._bursts.add(f"in{index}")

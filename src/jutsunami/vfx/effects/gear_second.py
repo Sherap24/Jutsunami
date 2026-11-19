@@ -99,10 +99,20 @@ class GearSecondEffect(Effect):
         cfg = self.config
         keys = [k for k in ctx.history.keys() if k.startswith("wrist")] or [
             k for k in ctx.history.keys() if k.startswith("hand")]
-        canvas = GlowCanvas((0, 0, ctx.width, ctx.height), cfg.glow_scale)
+        tracks = {k: ctx.history.track(k, ctx.now - 0.45) for k in keys}
+        pts = [ctx.px(s[1], s[2]) for samples in tracks.values() for s in samples]
+        if len(pts) < 2:
+            return
+        pad = 0.08 * ctx.min_dim
+        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+        roi = (max(int(min(xs) - pad), 0), max(int(min(ys) - pad), 0),
+               min(int(max(xs) + pad), ctx.width), min(int(max(ys) + pad), ctx.height))
+        if roi[2] - roi[0] < 4 or roi[3] - roi[1] < 4:
+            return
+        canvas = GlowCanvas(roi, cfg.glow_scale)
         drawn = False
         for key in keys:
-            samples = ctx.history.track(key, ctx.now - 0.45)
+            samples = tracks[key]
             n = len(samples)
             for i in range(1, n):
                 f = i / n  # older segments are fainter and thinner

@@ -34,6 +34,47 @@ def blend_alpha(
     return True
 
 
+class PreparedSprite:
+    """BGR+alpha split into a solid interior (fast masked uint8 path) and a feathered edge band."""
+
+    def __init__(self, bgr: np.ndarray, alpha: np.ndarray, solid: float = 0.995,
+                 floor: float = 0.004) -> None:
+        self.bgr = np.ascontiguousarray(bgr)
+        self.alpha = alpha
+        self.h, self.w = alpha.shape[:2]
+        self.interior = np.ascontiguousarray((alpha >= solid).astype(np.uint8) * 255)
+        edge = (alpha > floor) & (alpha < solid)
+        self.ey, self.ex = np.nonzero(edge)
+        self.ea = alpha[edge].astype(np.float32)[:, None]
+        self.ec = bgr[edge].astype(np.float32)
+
+
+def blend_prepared(dst: np.ndarray, sp: PreparedSprite, x: int, y: int,
+                   opacity: float = 1.0) -> bool:
+    """Equivalent to blend_alpha (within ~1 level) but several times faster for large sprites."""
+    roi = clip_roi(x, y, sp.w, sp.h, dst.shape[1], dst.shape[0])
+    if roi is None or opacity <= 0.0:
+        return False
+    sx, sy, dx, dy, cw, ch = roi
+    region = dst[dy : dy + ch, dx : dx + cw]
+    src = sp.bgr[sy : sy + ch, sx : sx + cw]
+    ey, ex, ea, ec = sp.ey, sp.ex, sp.ea, sp.ec
+    if (sx, sy, cw, ch) != (0, 0, sp.w, sp.h):
+        keep = (ey >= sy) & (ey < sy + ch) & (ex >= sx) & (ex < sx + cw)
+        ey, ex, ea, ec = ey[keep], ex[keep], ea[keep], ec[keep]
+    ey, ex = ey - sy, ex - sx
+    if ey.size:
+        a = ea * float(opacity)
+        edge_px = np.clip(region[ey, ex].astype(np.float32) * (1.0 - a) + ec * a + 0.5, 0, 255
+                          ).astype(np.uint8)
+    blended = cv2.addWeighted(region, 1.0 - float(opacity), src, float(opacity), 0.0)
+    mask = sp.interior[sy : sy + ch, sx : sx + cw]
+    cv2.copyTo(blended, mask, region)  # masked uint8 copy writes through the ROI view
+    if ey.size:
+        region[ey, ex] = edge_px
+    return True
+
+
 def blend_additive(dst: np.ndarray, src_bgr: np.ndarray, x: int, y: int, gain: float = 1.0) -> bool:
     """Saturating additive composite (glow/energy)."""
     h, w = src_bgr.shape[:2]
@@ -83,11 +124,11 @@ def protect_alpha(
 
 
 def multiply_map(dst: np.ndarray, factor_u8: np.ndarray) -> None:
-    """Multiply dst in place by a single-channel uint8 map (255 = unchanged), resized to dst."""
+    """Multiply dst in place by a uint8 map (255 = unchanged), 1 or 3 channels, resized to dst."""
     h, w = dst.shape[:2]
     if factor_u8.shape[:2] != (h, w):
         factor_u8 = cv2.resize(factor_u8, (w, h), interpolation=cv2.INTER_LINEAR)
-    map3 = cv2.merge([factor_u8, factor_u8, factor_u8])
+    map3 = factor_u8 if factor_u8.ndim == 3 else cv2.merge([factor_u8, factor_u8, factor_u8])
     cv2.multiply(dst, map3, dst=dst, scale=1.0 / 255.0)
 
 
@@ -114,11 +155,13 @@ def envelope(age: float, fade_in: float, total: float, fade_out: float) -> float
 class GlowCanvas:
     """Low-resolution additive scratch layer over a frame ROI; blur + upscale + add on composite."""
 
+    MAX_PX = 360  # bounds blur/resize cost regardless of frame resolution
+
     def __init__(self, roi: tuple[int, int, int, int], scale: float) -> None:
         x0, y0, x1, y1 = roi
         self.x0, self.y0 = int(x0), int(y0)
         self.w, self.h = max(1, int(x1 - x0)), max(1, int(y1 - y0))
-        self.scale = max(0.05, float(scale))
+        self.scale = max(0.05, min(float(scale), self.MAX_PX / max(self.w, self.h)))
         sw, sh = max(1, int(self.w * self.scale)), max(1, int(self.h * self.scale))
         self.img = np.zeros((sh, sw, 3), np.uint8)
 
@@ -155,7 +198,16 @@ class GlowCanvas:
             return False
         small = self.img
         if glow_gain > 0:
-            blurred = cv2.GaussianBlur(small, (0, 0), max(0.5, sigma * self.scale))
+            s_c = max(0.5, sigma * self.scale)
+            if s_c > 4.0:  # blur a shrunken copy: cost stays bounded for very soft glows
+                f = 4.0 / s_c
+                sh, sw = small.shape[:2]
+                tiny = cv2.resize(small, (max(1, int(sw * f)), max(1, int(sh * f))),
+                                  interpolation=cv2.INTER_AREA)
+                tiny = cv2.GaussianBlur(tiny, (0, 0), 4.0)
+                blurred = cv2.resize(tiny, (sw, sh), interpolation=cv2.INTER_LINEAR)
+            else:
+                blurred = cv2.GaussianBlur(small, (0, 0), s_c)
             small = cv2.addWeighted(small, core_gain, blurred, glow_gain, 0.0)
         elif core_gain != 1.0:
             small = cv2.convertScaleAbs(small, alpha=core_gain)

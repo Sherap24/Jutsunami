@@ -5,7 +5,6 @@ from __future__ import annotations
 import math
 from functools import lru_cache
 
-import cv2
 import numpy as np
 
 from ..compositing import GlowCanvas, ease_out, envelope, multiply_map
@@ -59,7 +58,7 @@ class UnlimitedVoidEffect(Effect):
         fx, fy = self._focus if self._focus else (w / 2, h / 2)  # no landmarks yet: frame center
         max_r = math.hypot(w, h)
         radius = ease_out(t / 0.9) * max_r
-        sw, sh = max(8, w // 4), max(8, h // 4)
+        sw, sh = max(16, w // 8), max(16, h // 8)
         xx, yy = _grid(sw, sh, w, h)
         dist = np.hypot(xx - fx, yy - fy)
         inside = np.clip((radius - dist) / (0.15 * max_r), 0.0, 1.0)
@@ -74,12 +73,10 @@ class UnlimitedVoidEffect(Effect):
         else:  # unknown user position: be conservative
             dark = dark * 0.7
             protect = 0.0
-        factor = 1.0 - dark * (1.0 - protect)
-        multiply_map(frame, (factor * 255.0).astype(np.uint8))
-        tint_small = (dark * (1.0 - protect))[:, :, None] * np.array((110, 20, 100), np.float32)
-        tint = cv2.resize(np.clip(tint_small, 0, 255).astype(np.uint8), (w, h),
-                          interpolation=cv2.INTER_LINEAR)
-        cv2.add(frame, tint, dst=frame)
+        amount = (dark * (1.0 - protect))[:, :, None]
+        # darken most in green so the shadowed environment takes a violet cast (B, G, R)
+        factor = 1.0 - amount * np.array((0.8, 1.0, 0.85), np.float32)
+        multiply_map(frame, np.clip(factor * 255.0, 0, 255).astype(np.uint8))
 
         canvas = GlowCanvas((0, 0, w, h), cfg.glow_scale)
         unit = ctx.min_dim
