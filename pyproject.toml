@@ -1,0 +1,37 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "jutsunami"
+version = "0.1.0"
+description = "Conservative real-time recognition of anime-inspired observable gestures"
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+license = {text = "MIT"}
+dependencies = ["numpy>=1.26,<3", "opencv-python>=4.9,<5"]
+
+[project.optional-dependencies]
+vision = ["mediapipe>=0.10.14,<0.11"]
+eval = ["matplotlib>=3.8,<4", "scikit-learn>=1.4,<2"]
+dev = ["pytest>=8,<10", "pytest-cov>=5,<8", "ruff>=0.8,<1"]
+
+[project.scripts]
+jutsunami = "jutsunami.cli:main"
+jutsunami-capture = "jutsunami.capture:main"
+jutsunami-evaluate = "jutsunami.evaluation:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/jutsunami"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --basetemp=.pytest-tmp"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+

@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "disclaimer": "Names describe fan-made observable gestures; no fictional ability is inferred.",
+  "moves": [
+    {"id": "shadow_clone", "franchise": "Naruto", "type": "static", "minimum_evidence": 0.72},
+    {"id": "kamehameha", "franchise": "Dragon Ball", "type": "sequence", "stages": ["charge", "release"], "minimum_evidence": 0.72},
+    {"id": "unlimited_void", "franchise": "Jujutsu Kaisen", "type": "static", "minimum_evidence": 0.72},
+    {"id": "gear_second", "franchise": "One Piece", "type": "static", "minimum_evidence": 0.72}
+  ]
+}
+
