@@ -10,6 +10,9 @@ from .domain import AppState, Decision
 from .engine import RecognitionEngine
 from .presentation import draw_effect, draw_hud, draw_landmarks
 from .tracking import HolisticTracker, TrackerUnavailable
+from .vfx import EffectManager, VfxConfig
+from .vfx.perf import PerfStats
+from .vfx.segmentation import SegmentationService
 
 
 def _log_event(path: Path, decision: Decision, timestamp: float) -> None:
@@ -24,7 +27,9 @@ def _log_event(path: Path, decision: Decision, timestamp: float) -> None:
         stream.write(json.dumps(event) + "\n")
 
 
-def run(camera: int = 0, log_path: Path = Path("logs/events.jsonl")) -> int:
+def run(camera: int = 0, log_path: Path = Path("logs/events.jsonl"),
+        vfx_config: VfxConfig | None = None, legacy_effects: bool = False,
+        profile: bool = False) -> int:
     import cv2
 
     capture = cv2.VideoCapture(camera)
@@ -32,7 +37,12 @@ def run(camera: int = 0, log_path: Path = Path("logs/events.jsonl")) -> int:
         capture.release()
         print(f"Error: camera {camera} could not be opened. Check permissions or use --camera N.")
         return 2
+    vfx_config = vfx_config or VfxConfig()
     engine = RecognitionEngine()
+    manager = EffectManager(
+        vfx_config, segmentation=SegmentationService(vfx_config) if vfx_config.segmentation else None
+    )
+    perf = PerfStats() if profile else None
     enabled, landmarks_enabled, effects_enabled = True, True, True
     effect_started = -10.0
     effect_decision: Decision | None = None
@@ -45,9 +55,16 @@ def run(camera: int = 0, log_path: Path = Path("logs/events.jsonl")) -> int:
                 if not ok or frame is None:
                     print("Error: camera stopped returning frames.")
                     return 3
+                frame_start = time.perf_counter()
                 frame = cv2.flip(frame, 1)
                 now = time.monotonic()
+                t0 = time.perf_counter()
                 observation = tracker.process(frame, now)
+                if perf:
+                    perf.add("track", time.perf_counter() - t0)
+                use_vfx = effects_enabled and not legacy_effects
+                if use_vfx:
+                    manager.observe_frame(frame, observation, now)  # clean frame, pre-overlay
                 decision = engine.process(observation, enabled)
                 delta = max(now - last_time, 1e-6)
                 fps = 0.9 * fps + 0.1 * (1.0 / delta) if fps else 1.0 / delta
@@ -56,12 +73,25 @@ def run(camera: int = 0, log_path: Path = Path("logs/events.jsonl")) -> int:
                     effect_started = now
                     effect_decision = decision
                     _log_event(log_path, decision, now)
-                if landmarks_enabled:
-                    draw_landmarks(frame, observation)
-                if effects_enabled:
-                    draw_effect(frame, effect_decision or decision, now - effect_started)
-                draw_hud(frame, decision, fps, enabled)
+                t0 = time.perf_counter()
+                if legacy_effects:
+                    if landmarks_enabled:
+                        draw_landmarks(frame, observation)
+                    if effects_enabled:
+                        draw_effect(frame, effect_decision or decision, now - effect_started)
+                else:
+                    if use_vfx:
+                        manager.handle_decision(decision, now)
+                        manager.render(frame, observation, now)
+                    if landmarks_enabled:
+                        draw_landmarks(frame, observation)
+                if perf:
+                    perf.add("draw_effects", time.perf_counter() - t0)
+                status = "" if legacy_effects else f"  |  VFX {vfx_config.quality}"
+                draw_hud(frame, decision, fps, enabled, status)
                 cv2.imshow("Jutsunami", frame)
+                if perf:
+                    perf.add("frame_total", time.perf_counter() - frame_start)
                 key = cv2.waitKey(1) & 0xFF
                 if key in (ord("q"), 27):
                     return 0
@@ -69,14 +99,22 @@ def run(camera: int = 0, log_path: Path = Path("logs/events.jsonl")) -> int:
                     enabled = not enabled
                 elif key == ord("r"):
                     engine.reset()
+                    manager.reset()
                 elif key == ord("l"):
                     landmarks_enabled = not landmarks_enabled
                 elif key == ord("e"):
                     effects_enabled = not effects_enabled
+                    if not effects_enabled:
+                        manager.reset()
+                elif key == ord("v") and not legacy_effects:
+                    vfx_config = vfx_config.cycle_quality()
+                    manager.set_config(vfx_config)
     except TrackerUnavailable as exc:
         print(f"Error: {exc}")
         return 4
     finally:
+        manager.close()
         capture.release()
         cv2.destroyAllWindows()
-
+        if perf:
+            print(perf.format())

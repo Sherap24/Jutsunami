@@ -1,0 +1,185 @@
+"""Shadow Clone: duplicates the user's real captured pixels (segmented once, composited statically)."""
+
+from __future__ import annotations
+
+from concurrent.futures import Future
+
+import cv2
+import numpy as np
+
+from ..compositing import (blend_alpha, ease_out, ease_out_back, envelope, protect_alpha,
+                           scale_cutout)
+from ..config import VfxConfig
+from ..context import EffectContext
+from ..events import EffectEvent
+from ..placement import PlacementPlan, plan_clone_placements
+from ..segmentation import Cutout, CutoutFailure
+from ..sprites import SpriteSheet
+from .base import Effect
+from .smoke import SmokeField
+
+
+class ShadowCloneEffect(Effect):
+    move_id = "shadow_clone"
+
+    def __init__(self, config: VfxConfig, started_at: float, captured_frame: np.ndarray | None,
+                 future: Future | None, sheet: SpriteSheet, seed: int = 0) -> None:
+        super().__init__(config, started_at)
+        self.state = "pending"  # pending -> ready | failed
+        self.cutout: Cutout | None = None
+        self.failure: str | None = None
+        self.ready_at: float | None = None
+        self.failed_at: float | None = None
+        self._future = future
+        self._captured = captured_frame
+        self._rng = np.random.default_rng(seed)
+        self._smoke = SmokeField(sheet)
+        self._plan: PlacementPlan | None = None
+        self._plan_key: tuple | None = None
+        self._scaled: dict[tuple[int, int], tuple[np.ndarray, np.ndarray]] = {}
+        self._bursts: set[str] = set()
+        if future is None or captured_frame is None:
+            self._fail("no captured frame available", started_at)
+
+    # -- state ---------------------------------------------------------------------------------
+    def _fail(self, reason: str, now: float) -> None:
+        self.state, self.failure, self.failed_at = "failed", reason, now
+        self.label = f"SHADOW CLONE FALLBACK - no clones: {reason}"
+
+    def _poll(self, now: float) -> None:
+        if self.state != "pending":
+            return
+        assert self._future is not None
+        if self._future.done():
+            try:
+                result = self._future.result()
+            except Exception as exc:  # noqa: BLE001
+                self._fail(f"segmentation error: {exc}", now)
+                return
+            if isinstance(result, CutoutFailure):
+                self._fail(result.reason, now)
+            else:
+                self.cutout, self.state, self.ready_at = result, "ready", now
+                self._captured = None  # release the full frame; only the cutout is needed
+        elif now - self.started_at > self.config.segmentation_timeout_s:
+            self._fail("segmentation timed out", now)
+
+    def _total(self) -> float:
+        c = self.config
+        return c.clone_fade_in_s + c.clone_hold_s + c.clone_fade_out_s
+
+    def finished(self, now: float) -> bool:
+        if self.retired_done(now):
+            return True
+        if self.state == "failed":
+            return now - (self.failed_at or now) > self.config.fallback_banner_s
+        if self.state == "ready":
+            return now - (self.ready_at or now) >= self._total()
+        return False
+
+    def on_event(self, event: EffectEvent, now: float) -> bool:
+        return False  # a new activation replaces this effect (re-capture)
+
+    # -- planning ------------------------------------------------------------------------------
+    def _plan_for(self, ctx: EffectContext) -> PlacementPlan:
+        cut = self.cutout
+        assert cut is not None
+        key = (ctx.width, ctx.height)
+        if self._plan is not None and self._plan_key == key:
+            return self._plan
+        factor = ctx.width / cut.frame_size[0]  # variable camera resolution: rescale to live frame
+        bx0, by0, bx1, by1 = (v * factor for v in cut.bbox)
+        cw, ch = int(round((cut.bbox[2] - cut.bbox[0]) * factor)), int(round(
+            (cut.bbox[3] - cut.bbox[1]) * factor))
+        live = ctx.person_bbox()
+        person = live if live is not None else (bx0, by0, bx1, by1)
+        # ctx.height may differ in aspect; bottom clipping is decided on the source geometry
+        self._plan = plan_clone_placements((cw, ch), person, key, self.config, cut.touches_bottom)
+        self._plan_key = key
+        self._scaled.clear()
+        return self._plan
+
+    def _sprite(self, ctx: EffectContext, placement, pop: float):
+        cut = self.cutout
+        assert cut is not None
+        base = placement.width / max(cut.bgr.shape[1], 1)
+        key = (placement.width, placement.height)
+        if key not in self._scaled:
+            bgr = cv2.resize(cut.bgr, (placement.width, placement.height),
+                             interpolation=cv2.INTER_AREA if base < 1 else cv2.INTER_LINEAR)
+            alpha = cv2.resize(cut.alpha, (placement.width, placement.height),
+                               interpolation=cv2.INTER_LINEAR)
+            self._scaled[key] = (bgr, alpha)
+        bgr, alpha = self._scaled[key]
+        if abs(pop - 1.0) > 0.01:
+            bgr, alpha = scale_cutout(bgr, alpha, pop)
+        return bgr, alpha
+
+    # -- rendering -----------------------------------------------------------------------------
+    def render(self, frame: np.ndarray, ctx: EffectContext) -> None:
+        now = ctx.now
+        self._poll(now)
+        if self.state == "ready":
+            self._render_clones(frame, ctx)
+        elif self.state == "failed":
+            self._render_fallback(frame, ctx)
+
+    def _render_clones(self, frame: np.ndarray, ctx: EffectContext) -> None:
+        c = self.config
+        assert self.ready_at is not None
+        t = ctx.now - self.ready_at
+        plan = self._plan_for(ctx)
+        total = self._total()
+        fade = envelope(t, c.clone_fade_in_s, total, c.clone_fade_out_s)
+        fade *= self.retire_factor(ctx.now)
+        in_phase = ease_out(t / c.clone_fade_in_s) if t < c.clone_fade_in_s else 1.0
+        pop = 0.65 + 0.35 * ease_out_back(t / c.clone_fade_in_s) if t < c.clone_fade_in_s else 1.0
+        opacity = fade * c.clone_opacity * c.intensity
+        live_box = ctx.person_bbox()
+        protect = None
+        if live_box is not None:
+            m = 0.04 * ctx.min_dim
+            protect = (live_box[0] - m, live_box[1] - m, live_box[2] + m, live_box[3] + m)
+        for index, placement in enumerate(plan.placements):
+            bgr, alpha = self._sprite(ctx, placement, pop)
+            h, w = alpha.shape[:2]
+            cx = placement.x + placement.width / 2
+            bottom = placement.y + placement.height + (1.0 - in_phase) * 0.04 * placement.height
+            x, y = int(round(cx - w / 2)), int(round(bottom - h))
+            if protect is not None:
+                alpha = protect_alpha(alpha, (x, y), protect, 0.03 * ctx.min_dim)
+            blend_alpha(frame, bgr, alpha, x, y, opacity * min(1.0, in_phase * 1.4))
+            box = (x, y + 0.15 * h, x + w, y + h)
+            if f"in{index}" not in self._bursts:
+                self._bursts.add(f"in{index}")
+                n = max(3, int(16 * self.config.particle_scale))
+                self._smoke.burst(self._rng, self.ready_at, box, n, 0.95 * w, 1.1, 0.95, 0.2 * h)
+            fade_out_start = total - c.clone_fade_out_s
+            if t >= fade_out_start and f"out{index}" not in self._bursts:
+                self._bursts.add(f"out{index}")
+                n = max(3, int(12 * self.config.particle_scale))
+                self._smoke.burst(self._rng, ctx.now, box, n, 0.85 * w, 0.9, 0.85, 0.12 * h)
+        self._smoke.render(frame, ctx.now, opacity=c.intensity)
+        if plan.notes and t < 2.0:
+            self._banner(frame, "SHADOW CLONE: " + plan.notes[0])
+
+    def _render_fallback(self, frame: np.ndarray, ctx: EffectContext) -> None:
+        box = ctx.person_bbox() or (0.3 * ctx.width, 0.2 * ctx.height, 0.7 * ctx.width, ctx.height)
+        if "fb" not in self._bursts:
+            self._bursts.add("fb")
+            n = max(2, int(6 * self.config.particle_scale))
+            for gx in (box[0] - 0.12 * ctx.width, box[2] + 0.12 * ctx.width):
+                self._smoke.burst(self._rng, ctx.now, (gx - 20, box[3] * 0.5, gx + 20, box[3] * 0.9),
+                                  n, 0.12 * ctx.min_dim, 1.2, 0.6, 0.05 * ctx.height)
+        self._smoke.render(frame, ctx.now, opacity=0.6 * self.config.intensity)
+        self._banner(frame, self.label or "SHADOW CLONE FALLBACK")
+
+    @staticmethod
+    def _banner(frame: np.ndarray, text: str) -> None:
+        h, w = frame.shape[:2]
+        scale = max(0.4, min(w, 1280) / 1280 * 0.8)
+        (tw, th), _ = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, scale, 2)
+        x, y = 12, h - 40
+        cv2.rectangle(frame, (x - 6, y - th - 8), (min(x + tw + 6, w - 1), y + 8), (20, 20, 60), -1)
+        cv2.putText(frame, text, (x, y), cv2.FONT_HERSHEY_SIMPLEX, scale, (80, 200, 255), 2,
+                    cv2.LINE_AA)

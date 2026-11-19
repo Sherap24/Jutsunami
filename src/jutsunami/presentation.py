@@ -68,7 +68,8 @@ def draw_effect(frame: np.ndarray, decision: Decision, elapsed_s: float) -> None
     cv2.addWeighted(overlay, 0.55, frame, 0.45, 0, frame)
 
 
-def draw_hud(frame: np.ndarray, decision: Decision, fps: float, enabled: bool) -> None:
+def draw_hud(frame: np.ndarray, decision: Decision, fps: float, enabled: bool,
+             status: str = "") -> None:
     import cv2
 
     height, width = frame.shape[:2]
@@ -91,9 +92,9 @@ def draw_hud(frame: np.ndarray, decision: Decision, fps: float, enabled: bool) -
         frame, line, (18, 59), cv2.FONT_HERSHEY_SIMPLEX, 0.58, (235, 235, 240), 1,
         cv2.LINE_AA,
     )
-    cv2.putText(frame, f"{decision.message}  |  {fps:.1f} FPS", (18, 86),
+    cv2.putText(frame, f"{decision.message}  |  {fps:.1f} FPS{status}", (18, 86),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.48, (175, 185, 200), 1, cv2.LINE_AA)
-    controls = "SPACE recognition  R reset  L landmarks  E effects  Q quit"
+    controls = "SPACE recognition  R reset  L landmarks  E effects  V vfx quality  Q quit"
     cv2.putText(frame, controls, (18, height - 16), cv2.FONT_HERSHEY_SIMPLEX, 0.43,
                 (210, 210, 215) if enabled else (150, 150, 180), 1, cv2.LINE_AA)
 
