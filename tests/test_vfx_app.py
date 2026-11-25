@@ -90,3 +90,29 @@ def test_app_loop_shows_labelled_fallback_when_segmenter_unavailable(monkeypatch
         return
     code, shown, log, _, _ = run_app(monkeypatch, tmp_path, frames=60, vfx_config=VfxConfig())
     assert code == 3 and shown
+
+
+def test_open_camera_sets_requested_properties_and_falls_back() -> None:
+    import types
+
+    from jutsunami.camera import open_camera
+
+    class Cap:
+        def __init__(self, ok): self.ok, self.props = ok, {}
+        def isOpened(self): return self.ok
+        def release(self): pass
+        def set(self, prop, value): self.props[prop] = value
+
+    made = []
+
+    def factory(*args):
+        cap = Cap(True)
+        made.append(cap)
+        return cap
+
+    fake = types.SimpleNamespace(VideoCapture=factory, CAP_PROP_FRAME_WIDTH=3,
+                                 CAP_PROP_FRAME_HEIGHT=4, CAP_PROP_FPS=5)
+    cap = open_camera(fake, 0, 1280, 720, 30)
+    assert cap.props == {3: 1280.0, 4: 720.0, 5: 30.0}
+    unopened = types.SimpleNamespace(VideoCapture=lambda *a: Cap(False))
+    assert not open_camera(unopened, 0).isOpened()

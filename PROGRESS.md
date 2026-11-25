@@ -85,3 +85,9 @@ See `docs/PHASE_2_PLAN.md`, `docs/vfx_research.md`, `docs/vfx_evaluation.md`.
 
 Unverified: physical webcam, real MediaPipe masks, real-hand recognition, live FPS, pytest/ruff on Windows.
 Known: Kamehameha gate is ambiguous with shadow_clone on the synthetic pose (thresholds untouched).
+
+## 2026-11-25 run fixes
+- `npm run dev` failed because the repo had no `package.json`; added npm wrappers (`scripts/dev.mjs`).
+- `.venv` contained only pip (dependencies never installed there); the launcher installs them.
+- Camera opens via DirectShow/MSMF fallback; added `--width/--height/--fps`; `npm run doctor`.
+- Not verified on Windows or a webcam from this environment.

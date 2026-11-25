@@ -108,3 +108,12 @@ used under Apache-2.0; no source code or assets were copied from the reviewed fa
 Flags: `--vfx {full,low,off,legacy}`, `--clone-hold SECONDS`, `--no-segmentation`, `--profile`.
 Keys: `V` cycles VFX quality, `E` toggles effects, `R` resets. Synthetic demo sheets:
 `python -m jutsunami.vfx.demo --out docs/assets/vfx`. Details: `docs/vfx_evaluation.md`.
+
+## Running with npm (Windows-friendly)
+
+The project is Python; `package.json` only wraps it. `npm run dev` creates `.venv` if needed,
+installs dependencies once, and starts the app. Extra flags go after `--`:
+`npm run dev -- --vfx low --width 1280 --height 720`. Other scripts: `setup`, `test`, `lint`,
+`demo`, `benchmark`, `doctor` (checks Python, OpenCV, MediaPipe and camera access).
+If the project lives in OneDrive and installs misbehave, set `JUTSUNAMI_VENV` to a folder
+outside OneDrive before running. On Windows the camera is opened with DirectShow first.

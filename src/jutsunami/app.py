@@ -6,6 +6,7 @@ import json
 import time
 from pathlib import Path
 
+from .camera import open_camera
 from .domain import AppState, Decision
 from .engine import RecognitionEngine
 from .presentation import draw_effect, draw_hud, draw_landmarks
@@ -29,10 +30,11 @@ def _log_event(path: Path, decision: Decision, timestamp: float) -> None:
 
 def run(camera: int = 0, log_path: Path = Path("logs/events.jsonl"),
         vfx_config: VfxConfig | None = None, legacy_effects: bool = False,
-        profile: bool = False) -> int:
+        profile: bool = False, width: int | None = None, height: int | None = None,
+        fps: float | None = None) -> int:
     import cv2
 
-    capture = cv2.VideoCapture(camera)
+    capture = open_camera(cv2, camera, width, height, fps)
     if not capture.isOpened():
         capture.release()
         print(f"Error: camera {camera} could not be opened. Check permissions or use --camera N.")

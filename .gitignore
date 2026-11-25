@@ -14,3 +14,4 @@ logs/
 models/*.task
 reports/*.png
 
+node_modules/
