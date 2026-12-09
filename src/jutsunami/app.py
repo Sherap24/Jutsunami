@@ -10,6 +10,7 @@ from .camera import open_camera
 from .domain import AppState, Decision
 from .engine import RecognitionEngine
 from .presentation import draw_effect, draw_hud, draw_landmarks
+from .recording import Recorder
 from .tracking import HolisticTracker, TrackerUnavailable
 from .vfx import EffectManager, VfxConfig
 from .vfx.perf import PerfStats
@@ -28,10 +29,18 @@ def _log_event(path: Path, decision: Decision, timestamp: float) -> None:
         stream.write(json.dumps(event) + "\n")
 
 
+def _window_visible(cv2) -> bool:
+    try:
+        return cv2.getWindowProperty("Jutsunami", cv2.WND_PROP_VISIBLE) >= 1
+    except cv2.error:
+        return False
+
+
 def run(camera: int = 0, log_path: Path = Path("logs/events.jsonl"),
         vfx_config: VfxConfig | None = None, legacy_effects: bool = False,
         profile: bool = False, width: int | None = None, height: int | None = None,
-        fps: float | None = None) -> int:
+        fps: float | None = None, record: bool = False,
+        record_path: Path | None = None) -> int:
     import cv2
 
     capture = open_camera(cv2, camera, width, height, fps)
@@ -42,7 +51,8 @@ def run(camera: int = 0, log_path: Path = Path("logs/events.jsonl"),
     vfx_config = vfx_config or VfxConfig()
     engine = RecognitionEngine()
     manager = EffectManager(
-        vfx_config, segmentation=SegmentationService(vfx_config) if vfx_config.segmentation else None
+        vfx_config,
+        segmentation=SegmentationService(vfx_config) if vfx_config.segmentation else None,
     )
     perf = PerfStats() if profile else None
     enabled, landmarks_enabled, effects_enabled = True, True, True
@@ -50,6 +60,10 @@ def run(camera: int = 0, log_path: Path = Path("logs/events.jsonl"),
     effect_decision: Decision | None = None
     last_time = time.monotonic()
     fps = 0.0
+    recorder = Recorder(cv2, record_path)
+    if record:
+        recorder.start()
+    window_seen = False
     try:
         with HolisticTracker() as tracker:
             while True:
@@ -91,12 +105,19 @@ def run(camera: int = 0, log_path: Path = Path("logs/events.jsonl"),
                     perf.add("draw_effects", time.perf_counter() - t0)
                 status = "" if legacy_effects else f"  |  VFX {vfx_config.quality}"
                 draw_hud(frame, decision, fps, enabled, status)
+                recorder.write(frame, now)
+                if recorder.active:  # on-screen marker only; added after the frame is recorded
+                    cv2.circle(frame, (frame.shape[1] - 20, 20), 7, (0, 0, 255), -1)
                 cv2.imshow("Jutsunami", frame)
                 if perf:
                     perf.add("frame_total", time.perf_counter() - frame_start)
                 key = cv2.waitKey(1) & 0xFF
                 if key in (ord("q"), 27):
                     return 0
+                visible = _window_visible(cv2)
+                if window_seen and not visible:  # closed with the window's X button
+                    return 0
+                window_seen = window_seen or visible
                 if key == ord(" "):
                     enabled = not enabled
                 elif key == ord("r"):
@@ -108,6 +129,8 @@ def run(camera: int = 0, log_path: Path = Path("logs/events.jsonl"),
                     effects_enabled = not effects_enabled
                     if not effects_enabled:
                         manager.reset()
+                elif key == ord("c"):
+                    recorder.toggle()
                 elif key == ord("v") and not legacy_effects:
                     vfx_config = vfx_config.cycle_quality()
                     manager.set_config(vfx_config)
@@ -115,6 +138,7 @@ def run(camera: int = 0, log_path: Path = Path("logs/events.jsonl"),
         print(f"Error: {exc}")
         return 4
     finally:
+        recorder.stop()
         manager.close()
         capture.release()
         cv2.destroyAllWindows()

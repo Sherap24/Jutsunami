@@ -49,7 +49,7 @@ def run_app(monkeypatch, tmp_path, frames=45, **kwargs):
     _, frame, _ = scene(size=(320, 240))
     shown: list[np.ndarray] = []
     cap = FakeCapture(frame, frames)
-    monkeypatch.setattr(cv2, "VideoCapture", lambda _: cap)
+    monkeypatch.setattr(cv2, "VideoCapture", lambda *_: cap)
     monkeypatch.setattr(cv2, "imshow", lambda _, img: shown.append(img.copy()))
     monkeypatch.setattr(cv2, "waitKey", lambda _: -1)
     monkeypatch.setattr(cv2, "destroyAllWindows", lambda: None)
@@ -98,10 +98,17 @@ def test_open_camera_sets_requested_properties_and_falls_back() -> None:
     from jutsunami.camera import open_camera
 
     class Cap:
-        def __init__(self, ok): self.ok, self.props = ok, {}
-        def isOpened(self): return self.ok
-        def release(self): pass
-        def set(self, prop, value): self.props[prop] = value
+        def __init__(self, ok):
+            self.ok, self.props = ok, {}
+
+        def isOpened(self):
+            return self.ok
+
+        def release(self):
+            pass
+
+        def set(self, prop, value):
+            self.props[prop] = value
 
     made = []
 

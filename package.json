@@ -2,11 +2,12 @@
   "name": "jutsunami",
   "version": "0.1.0",
   "private": true,
-  "description": "npm wrappers for the Python application. Jutsunami itself needs Python 3.11-3.13; no Node packages are used.",
+  "description": "npm wrappers for the Python application. Jutsunami itself needs Python 3.11 or 3.12; no Node packages are used.",
   "type": "module",
   "scripts": {
     "dev": "node scripts/dev.mjs dev",
     "start": "node scripts/dev.mjs start",
+    "record": "node scripts/dev.mjs record",
     "setup": "node scripts/dev.mjs setup",
     "test": "node scripts/dev.mjs test",
     "lint": "node scripts/dev.mjs lint",

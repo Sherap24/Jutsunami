@@ -11,6 +11,7 @@ build/
 *.egg-info/
 data/captures/
 logs/
+recordings/
 models/*.task
 reports/*.png
 

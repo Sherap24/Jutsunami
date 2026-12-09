@@ -27,7 +27,7 @@ function findPython() {
     ? [["py", ["-3.12"]], ["py", ["-3.11"]], ["python", []], ["python3", []]]
     : [["python3.12", []], ["python3.11", []], ["python3", []]];
   for (const [cmd, pre] of candidates) {
-    const r = quiet(cmd, [...pre, "-c", "import sys;print(sys.version_info[:2]>=(3,11) and sys.version_info[:2]<(3,14))"]);
+    const r = quiet(cmd, [...pre, "-c", "import sys;print(sys.version_info[:2]>=(3,11) and sys.version_info[:2]<(3,13))"]);
     if (r.status === 0 && r.stdout.trim() === "True") return [cmd, pre];
   }
   return null;
@@ -37,14 +37,18 @@ function ensureEnvironment(extras) {
   if (!existsSync(venvPython)) {
     const found = findPython();
     if (!found) {
-      console.error("Python 3.11-3.13 was not found. Install it from python.org and re-run.");
+      console.error("Python 3.11 or 3.12 was not found. Install it from python.org and re-run.");
       process.exit(1);
     }
     console.log(`Creating virtual environment at ${venv}`);
     const r = run(found[0], [...found[1], "-m", "venv", venv]);
     if (r.status !== 0) process.exit(r.status ?? 1);
   }
-  const probe = quiet(venvPython, ["-c", "import jutsunami, cv2, numpy" + (extras.includes("vision") ? ", mediapipe" : "") + (extras.includes("dev") ? ", pytest, ruff" : "")]);
+  const checks = ["import jutsunami, cv2, numpy"];
+  // A newer mediapipe imports fine but has no `solutions` API, so probe for it explicitly.
+  if (extras.includes("vision")) checks.push("import mediapipe as mp", "mp.solutions.holistic", "mp.solutions.selfie_segmentation");
+  if (extras.includes("dev")) checks.push("import pytest, ruff");
+  const probe = quiet(venvPython, ["-c", checks.join("; ")]);
   if (probe.status !== 0) {
     console.log(`Installing dependencies (${extras.join(", ")}). This needs internet once.`);
     const r = run(venvPython, ["-m", "pip", "install", "-e", `.[${extras.join(",")}]`]);
@@ -58,6 +62,7 @@ function ensureEnvironment(extras) {
 const tasks = {
   dev: { extras: ["vision"], args: ["-m", "jutsunami"] },
   start: { extras: ["vision"], args: ["-m", "jutsunami"] },
+  record: { extras: ["vision"], args: ["-m", "jutsunami", "--record"] },
   setup: { extras: ["vision", "dev", "eval"], args: ["-c", "print('Environment ready.')"] },
   test: { extras: ["vision", "dev"], args: ["-m", "pytest", "-q"] },
   lint: { extras: ["dev"], args: ["-m", "ruff", "check", "."] },

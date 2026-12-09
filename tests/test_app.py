@@ -16,7 +16,7 @@ class ClosedCapture:
 
 
 def test_camera_failure_is_graceful(monkeypatch, capsys) -> None:
-    monkeypatch.setattr(cv2, "VideoCapture", lambda _: ClosedCapture())
+    monkeypatch.setattr(cv2, "VideoCapture", lambda *_: ClosedCapture())
     assert app.run() == 2
     assert "could not be opened" in capsys.readouterr().out
 
