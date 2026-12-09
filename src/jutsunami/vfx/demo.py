@@ -30,24 +30,26 @@ KAMEHAMEHA_RELEASE_AT = 1.0  # seconds of charge before the release pose in the 
 def scenario_observation(move: str, t: float, activated_at: float | None) -> Observation:
     """Constructed landmark sequence: the gesture, then (for some moves) natural follow-through."""
     if move == "kamehameha":
-        return fixture("kamehameha", t, "charge" if t < 1.0 else "release")
+        return fixture("kamehameha", t, "charge" if t < KAMEHAMEHA_RELEASE_AT else "release")
     if move == "gear_second" and activated_at is not None and t > activated_at + 0.2:
         s = math.sin((t - activated_at) * 7.0)
-        left, right = (0.25 + 0.04 * s, 0.68 - 0.18 * abs(s)), (0.75 - 0.04 * s, 0.68 - 0.18 * abs(s))
+        y = 0.68 - 0.18 * abs(s)
+        left, right = (0.25 + 0.04 * s, y), (0.75 - 0.04 * s, y)
         pose = make_pose(wrists=(left, right), elbows=((0.30, 0.55), (0.70, 0.55)))
         return Observation(t, (make_hand(left), make_hand(right)), pose)
     return fixture(move, t, STAGES.get(move))
 
 
 def run_scenario(move: str, size: tuple[int, int] = (640, 480), fps: float = 30.0,
-                 duration: float = 5.5, offsets: tuple[float, ...] = (-0.1, 0.1, 0.3, 0.6, 1.5, 3.2),
+                 duration: float = 5.5,
+                 offsets: tuple[float, ...] = (-0.1, 0.1, 0.3, 0.6, 1.5, 3.2),
                  config: VfxConfig | None = None, seed: int = 0, legacy: bool = False
                  ) -> list[tuple[float, np.ndarray]]:
     """Return [(offset_from_activation, frame)] snapshots. Deterministic for a given seed."""
     config = config or VfxConfig()
     width, height = size
-    _, ideal_mask = draw_person(fixture(move if move != "kamehameha" else "shadow_clone", 0.0, None),
-                                width, height, seed)
+    mask_pose = fixture(move if move != "kamehameha" else "shadow_clone", 0.0, None)
+    _, ideal_mask = draw_person(mask_pose, width, height, seed)
     service = SegmentationService(config, lambda: FixedMaskSegmenter(ideal_mask), InlineExecutor())
     manager = EffectManager(config, segmentation=service)
     engine = RecognitionEngine()
@@ -61,11 +63,6 @@ def run_scenario(move: str, size: tuple[int, int] = (640, 480), fps: float = 30.
         frame, _ = draw_person(obs, width, height, seed)
         manager.observe_frame(frame, obs, t)
         decision = engine.process(obs)
-        if move == "kamehameha" and activated_at is None and (
-                t >= KAMEHAMEHA_RELEASE_AT + 5 / fps):
-            # The synthetic release pose is ambiguous with shadow_clone under the real gate
-            # (0.881 vs 0.842, margin 0.08), so the activation event is injected for the demo.
-            decision = _held(decision, "kamehameha")
         if decision.state == AppState.ACTIVATED and activated_at is None:
             activated_at = t
         manager.handle_decision(decision, t)
@@ -89,8 +86,9 @@ def run_scenario(move: str, size: tuple[int, int] = (640, 480), fps: float = 30.
 def _held(decision, move):
     from ..domain import Decision, Evidence
     from ..moves import MOVES
+    stage = "release" if move == "kamehameha" else None
     return Decision(AppState.ACTIVATED, activated=MOVES[move],
-                    candidate=Evidence(move, 0.9, stage="release" if move == "kamehameha" else None))
+                    candidate=Evidence(move, 0.9, stage=stage))
 
 
 def contact_sheet(shots, title: str, cols: int = 3, scale: float = 0.6) -> np.ndarray:

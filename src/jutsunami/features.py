@@ -50,7 +50,8 @@ def point_score(hand: Hand) -> float:
 def two_finger_score(hand: Hand) -> float:
     scores = finger_scores(hand)
     curled = np.mean([1.0 - scores[name] for name in ("ring", "pinky")])
-    return float(0.4 * scores["index"] + 0.4 * scores["middle"] + 0.2 * curled)
+    # Both conditions must hold: an open palm (nothing curled) is not a two-finger sign.
+    return float(min(0.5 * (scores["index"] + scores["middle"]), curled))
 
 
 def hand_center(hand: Hand) -> np.ndarray:
