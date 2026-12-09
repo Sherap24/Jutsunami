@@ -18,7 +18,9 @@ def main() -> int:
     parser.add_argument("--vfx", choices=("full", "low", "off", "legacy"), default="full",
                         help="effects quality; 'legacy' is the Phase 1 effect (default: full)")
     parser.add_argument("--clone-hold", type=float, default=None,
-                        help="seconds the Shadow Clones stay fully visible (default: 4.0)")
+                        help="seconds the Shadow Clones stay fully visible (default: 10.0)")
+    parser.add_argument("--frozen-clones", action="store_true",
+                        help="clones keep the activation pose instead of copying your movement")
     parser.add_argument("--no-segmentation", action="store_true",
                         help="skip person segmentation (Shadow Clone shows a labeled fallback)")
     parser.add_argument("--profile", action="store_true",
@@ -27,7 +29,8 @@ def main() -> int:
                         help="record the window to an mp4 (default: recordings/); C toggles")
     args = parser.parse_args()
     legacy = args.vfx == "legacy"
-    config = VfxConfig(quality="off" if legacy else args.vfx, segmentation=not args.no_segmentation)
+    config = VfxConfig(quality="off" if legacy else args.vfx, segmentation=not args.no_segmentation,
+                       clone_live=not args.frozen_clones)
     if args.clone_hold is not None:
         config = replace(config, clone_hold_s=args.clone_hold)
     return run(args.camera, args.log, config, legacy_effects=legacy, profile=args.profile,

@@ -34,6 +34,7 @@ class EffectRegistry:
 
 def default_registry() -> EffectRegistry:
     from .effects.gear_second import make_gear_second
+    from .effects.hand_jutsu import make_chidori, make_rasengan
     from .effects.kamehameha import make_kamehameha
     from .effects.shadow_clone_factory import make_shadow_clone
     from .effects.unlimited_void import make_unlimited_void
@@ -43,4 +44,6 @@ def default_registry() -> EffectRegistry:
     registry.register("kamehameha", make_kamehameha)
     registry.register("unlimited_void", make_unlimited_void)
     registry.register("gear_second", make_gear_second)
+    registry.register("rasengan", make_rasengan)
+    registry.register("chidori", make_chidori)
     return registry

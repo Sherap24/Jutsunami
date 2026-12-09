@@ -164,9 +164,87 @@ class SegmentationService:
             return CutoutFailure(f"segmentation error: {exc}")
         return extract_cutout(frame_bgr, mask, self.config)
 
+    def submit_mask(self, frame_bgr: np.ndarray) -> Future:
+        """Raw person mask for one frame (live clones); never raises through the future."""
+        return self._executor.submit(self._run_mask, frame_bgr)
+
+    def _run_mask(self, frame_bgr: np.ndarray) -> np.ndarray | None:
+        if self._factory is None:
+            return None
+        try:
+            if self._segmenter is None:
+                self._segmenter = self._factory()
+            mask = np.asarray(self._segmenter.segment(frame_bgr), dtype=np.float32)
+        except Exception:  # noqa: BLE001 - a missing live frame just keeps the snapshot clone
+            return None
+        h, w = frame_bgr.shape[:2]
+        if mask.ndim != 2 or mask.size == 0:
+            return None
+        if mask.shape != (h, w):
+            mask = cv2.resize(mask, (w, h), interpolation=cv2.INTER_LINEAR)
+        return np.clip(np.nan_to_num(mask), 0.0, 1.0)
+
     def close(self) -> None:
         segmenter = self._segmenter
         if segmenter is not None:
             with contextlib.suppress(Exception):
                 self._executor.submit(segmenter.close).result(timeout=2.0)
         self._executor.shutdown(wait=False)
+
+
+@dataclass(frozen=True)
+class LiveFrame:
+    """A clean camera frame, its person mask, and the landmarks seen in that frame."""
+
+    t: float
+    frame: np.ndarray
+    mask: np.ndarray
+    observation: object | None
+    serial: int
+
+
+class LiveFeed:
+    """Keeps at most one segmentation request in flight and exposes the newest finished one.
+
+    Effects call ``want`` while they need live frames; nothing is segmented otherwise, so the
+    per-frame cost is paid only while live clones are on screen.
+    """
+
+    def __init__(self, service: SegmentationService | None) -> None:
+        self.service = service
+        self.latest: LiveFrame | None = None
+        self._pending: tuple[Future, float, np.ndarray, object | None] | None = None
+        self._wanted_until = -1e9
+        self._serial = 0
+
+    def want(self, now: float, for_s: float = 0.3) -> None:
+        self._wanted_until = max(self._wanted_until, now + for_s)
+
+    def wanted(self, now: float) -> bool:
+        return self.service is not None and now <= self._wanted_until
+
+    def offer(self, frame: np.ndarray, observation: object | None, now: float) -> None:
+        """Collect a finished request, then submit this frame if the worker is idle."""
+        self.poll()
+        if self._pending is None and self.wanted(now):
+            copy = frame.copy()
+            assert self.service is not None
+            self._pending = (self.service.submit_mask(copy), now, copy, observation)
+
+    def poll(self) -> None:
+        if self._pending is None or not self._pending[0].done():
+            return
+        future, t, frame, observation = self._pending
+        self._pending = None
+        try:
+            mask = future.result()
+        except Exception:  # noqa: BLE001
+            mask = None
+        if mask is not None:
+            self._serial += 1
+            self.latest = LiveFrame(t, frame, mask, observation, self._serial)
+
+    def reset(self) -> None:
+        self.latest = None
+        self._pending = None
+        self._wanted_until = -1e9

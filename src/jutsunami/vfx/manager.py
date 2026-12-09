@@ -14,7 +14,7 @@ from .context import EffectContext, LandmarkHistory
 from .effects.base import Effect
 from .events import EffectEvent, event_from_decision
 from .registry import EffectRegistry, default_registry
-from .segmentation import SegmentationService
+from .segmentation import LiveFeed, SegmentationService
 from .sprites import SpriteSheet, procedural_smoke_sheet
 
 log = logging.getLogger("jutsunami.vfx")
@@ -74,6 +74,7 @@ class EffectServices:
     history: LandmarkHistory
     segmentation: SegmentationService | None
     smoke_sheet: SpriteSheet
+    live: LiveFeed | None = None
 
 
 @dataclass
@@ -92,6 +93,7 @@ class EffectManager:
         self.history = LandmarkHistory()
         self.frames = FrameBuffer(self.config)
         self.segmentation = segmentation
+        self.live = LiveFeed(segmentation)
         self.effects: list[Effect] = []
         self.stats = VfxStats()
         self._last_spawn: dict[str, float] = {}
@@ -108,7 +110,7 @@ class EffectManager:
     @property
     def services(self) -> EffectServices:
         return EffectServices(self.frames, self.history, self.segmentation,
-                              procedural_smoke_sheet())
+                              procedural_smoke_sheet(), self.live)
 
     # -- per-frame API -------------------------------------------------------------------------
     def observe_frame(self, frame: np.ndarray, observation: Observation | None, now: float) -> None:
@@ -118,6 +120,7 @@ class EffectManager:
         self._latest_obs = observation
         self.history.push(now, observation)
         self.frames.maybe_push(now, frame, observation)
+        self.live.offer(frame, observation, now)
 
     def handle_decision(self, decision: Decision, now: float) -> EffectEvent | None:
         event = event_from_decision(decision, now)
@@ -153,10 +156,16 @@ class EffectManager:
             return 0
         dt = 0.0 if self._last_render is None else max(now - self._last_render, 0.0)
         self._last_render = now
+        self.live.poll()
         ctx = EffectContext(frame.shape[1], frame.shape[0], now, dt, observation, self.history)
         survivors: list[Effect] = []
-        for effect in self.effects:
+        # Clones are drawn first; every other effect can then repeat itself on each clone.
+        ordered = sorted(self.effects, key=lambda e: e.move_id != "shadow_clone")
+        for effect in ordered:
             try:
+                if effect.move_id != "shadow_clone":
+                    ctx.clone_views = [v for e in ordered if e.move_id == "shadow_clone"
+                                       for v in getattr(e, "views", ())]
                 effect.update(ctx)
                 effect.render(frame, ctx)
                 if not effect.finished(now):
@@ -175,6 +184,7 @@ class EffectManager:
         self.frames.clear()
         self.history.clear()
         self._last_spawn.clear()
+        self.live.reset()
         self.stats.active = []
 
     def close(self) -> None:

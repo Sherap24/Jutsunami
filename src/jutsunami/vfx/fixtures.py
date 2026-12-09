@@ -101,3 +101,20 @@ class FixedMaskSegmenter:
 
     def close(self) -> None:
         pass
+
+
+class SceneMaskSegmenter:
+    """Test double whose mask is set by the caller for each frame (moving synthetic person)."""
+
+    def __init__(self) -> None:
+        self.mask: np.ndarray | None = None
+        self.calls = 0
+
+    def segment(self, frame_bgr: np.ndarray) -> np.ndarray:
+        self.calls += 1
+        if self.mask is None:
+            raise RuntimeError("no mask set")
+        return self.mask
+
+    def close(self) -> None:
+        pass

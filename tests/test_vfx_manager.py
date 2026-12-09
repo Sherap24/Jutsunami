@@ -36,7 +36,7 @@ def test_activation_spawns_the_matching_effect(move) -> None:
 
 @pytest.mark.parametrize("move", MOVES)
 def test_effects_are_cleaned_up_after_their_duration(move) -> None:
-    manager = make_manager()
+    manager = make_manager(VfxConfig(clone_hold_s=4.0))
     obs, frame, _ = scene()
     manager.observe_frame(frame, obs, 0.0)
     manager.handle_decision(activated(move), 0.05)

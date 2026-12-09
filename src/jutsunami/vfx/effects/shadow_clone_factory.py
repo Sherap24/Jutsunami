@@ -22,4 +22,7 @@ def make_shadow_clone(event: EffectEvent, config: VfxConfig, services, now: floa
 
         future = Future()
         future.set_result(CutoutFailure("segmentation disabled"))
-    return ShadowCloneEffect(config, now, frame, future, services.smoke_sheet, config.seed)
+    live = getattr(services, "live", None) if config.clone_live and config.segmentation else None
+    observation = entry.observation if entry is not None else None
+    return ShadowCloneEffect(config, now, frame, future, services.smoke_sheet, config.seed,
+                             live=live, captured_observation=observation)

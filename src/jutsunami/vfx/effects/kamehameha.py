@@ -106,16 +106,20 @@ class KamehamehaEffect(Effect):
         anchor, vis = self._anchor(ctx)
         if anchor is None:  # never saw hands: nothing to anchor to, draw nothing
             return
-        if self.state == "charge":
-            self._render_charge(frame, ctx, anchor, vis)
-        else:
-            self._render_fire(frame, ctx, anchor, vis)
+        if self.state != "charge" and self.direction is None:
+            self.direction, self.direction_source = self._choose_direction(ctx, anchor)
+        draw = self._render_charge if self.state == "charge" else self._render_fire
+        for view in ctx.clone_views:  # each Shadow Clone performs the same move
+            hands = [p for _, p in view.hands()]
+            origin = tuple(np.mean(hands[:2], axis=0)) if hands else view.map(anchor)
+            draw(frame, ctx, origin, vis, view.scale, view.opacity)
+        draw(frame, ctx, anchor, vis)
 
-    def _render_charge(self, frame, ctx, anchor, vis) -> None:
+    def _render_charge(self, frame, ctx, anchor, vis, scale=1.0, opacity=1.0) -> None:
         cfg, now = self.config, ctx.now
         t = now - self.charge_started
         c = min(max(t / 1.0, 0.0), 1.0)
-        r = (0.035 + 0.05 * c) * ctx.min_dim * (1.0 + 0.06 * math.sin(2 * math.pi * 9 * t))
+        r = (0.035 + 0.05 * c) * ctx.min_dim * scale * (1.0 + 0.06 * math.sin(2 * math.pi * 9 * t))
         half = 4.2 * r
         roi = (anchor[0] - half, anchor[1] - half, anchor[0] + half, anchor[1] + half)
         roi = (max(int(roi[0]), 0), max(int(roi[1]), 0), min(int(roi[2]), ctx.width),
@@ -148,16 +152,17 @@ class KamehamehaEffect(Effect):
         gap = now - self.last_charge_event
         fizzle = max(0.0, 1.0 - gap / max(cfg.kamehameha_charge_timeout_s, 1e-3))
         master = vis * fizzle * cfg.intensity * min(1.0, t / 0.15 + 0.2) * self.retire_factor(now)
+        master *= opacity
         canvas.composite(frame, sigma=0.6 * r, core_gain=1.0, glow_gain=1.2, master=master)
 
-    def _render_fire(self, frame, ctx, anchor, vis) -> None:
+    def _render_fire(self, frame, ctx, anchor, vis, scale=1.0, opacity=1.0) -> None:
         cfg, now = self.config, ctx.now
         t = now - (self.fire_started or now)
         dur = cfg.kamehameha_beam_s
         if self.direction is None:
             self.direction, self.direction_source = self._choose_direction(ctx, anchor)
         d = self.direction
-        unit = ctx.min_dim
+        unit = ctx.min_dim * scale
         width = 0.055 * unit * ease_out(t / 0.12) * (1.0 + 0.07 * math.sin(2 * math.pi * 11 * t))
         tail = max(0.0, (t - (dur - 0.45)) / 0.45)
         env = (1.0 - tail) * self.retire_factor(now)
@@ -193,7 +198,7 @@ class KamehamehaEffect(Effect):
             canvas.circle(end, 1.4 * width, MID)
             canvas.circle(end, 0.7 * width, CORE)
         canvas.composite(frame, sigma=0.55 * width, core_gain=1.0, glow_gain=1.1,
-                         master=env * cfg.intensity * max(vis, 0.6))
+                         master=env * cfg.intensity * max(vis, 0.6) * opacity)
 
 
 def make_kamehameha(event, config: VfxConfig, services, now: float):

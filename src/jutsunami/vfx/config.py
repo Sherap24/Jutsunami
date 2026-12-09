@@ -5,7 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 QUALITY_LEVELS = ("off", "low", "full")
-ALL_EFFECTS = frozenset({"shadow_clone", "kamehameha", "unlimited_void", "gear_second"})
+ALL_EFFECTS = frozenset({"shadow_clone", "kamehameha", "unlimited_void", "gear_second",
+                         "rasengan", "chidori"})
 
 
 @dataclass(frozen=True)
@@ -18,7 +19,9 @@ class VfxConfig:
 
     # Shadow Clone
     clone_count: int = 2
-    clone_hold_s: float = 4.0
+    clone_hold_s: float = 10.0
+    clone_live: bool = True  # clones mirror the user's current movement (needs segmentation)
+    clone_live_max_age_s: float = 0.5  # older live frames fall back to the captured snapshot
     clone_fade_in_s: float = 0.7
     clone_fade_out_s: float = 0.9
     clone_scale: float = 0.92
@@ -35,6 +38,12 @@ class VfxConfig:
     max_mask_area: float = 0.85
     min_mask_confidence: float = 0.70
     fallback_banner_s: float = 2.0
+
+    # Rasengan / Chidori (held while the hand keeps the pose)
+    hand_jutsu_max_s: float = 20.0
+    hand_jutsu_grace_s: float = 0.35  # pose may drop out this long before the effect fades
+    rasengan_throw_speed: float = 1.4  # hand speed (frame heights per second) that throws it
+    rasengan_flight_speed: float = 1.6  # thrown sphere speed (frame heights per second)
 
     # Kamehameha
     kamehameha_beam_s: float = 1.6

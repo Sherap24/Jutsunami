@@ -1,4 +1,10 @@
-"""Shadow Clone: duplicates the user's real captured pixels (segmented once, then static)."""
+"""Shadow Clone: duplicates the user's real camera pixels.
+
+The activation frame is segmented once (snapshot cutout, used for layout and as a fallback).
+With live clones on, each clone is then re-cut from recent camera frames so it copies the
+user's movement, and the effect publishes a ``CloneView`` per clone so hand effects (Rasengan,
+Chidori, Kamehameha) can be repeated on every clone.
+"""
 
 from __future__ import annotations
 
@@ -17,10 +23,10 @@ from ..compositing import (
     protect_alpha,
 )
 from ..config import VfxConfig
-from ..context import EffectContext
+from ..context import CloneView, EffectContext
 from ..events import EffectEvent
 from ..placement import PlacementPlan, plan_clone_placements
-from ..segmentation import Cutout, CutoutFailure
+from ..segmentation import Cutout, CutoutFailure, LiveFeed, LiveFrame
 from ..sprites import SpriteSheet
 from .base import Effect
 from .smoke import SmokeField
@@ -30,8 +36,14 @@ class ShadowCloneEffect(Effect):
     move_id = "shadow_clone"
 
     def __init__(self, config: VfxConfig, started_at: float, captured_frame: np.ndarray | None,
-                 future: Future | None, sheet: SpriteSheet, seed: int = 0) -> None:
+                 future: Future | None, sheet: SpriteSheet, seed: int = 0,
+                 live: LiveFeed | None = None, captured_observation=None) -> None:
         super().__init__(config, started_at)
+        self.live = live
+        self.views: list[CloneView] = []
+        self.live_frames_used = 0
+        self._captured_obs = captured_observation
+        self._live_cache: dict[tuple, tuple[np.ndarray, np.ndarray, int, int]] = {}
         self.state = "pending"  # pending -> ready | failed
         self.cutout: Cutout | None = None
         self.failure: str | None = None
@@ -129,6 +141,9 @@ class ShadowCloneEffect(Effect):
     def render(self, frame: np.ndarray, ctx: EffectContext) -> None:
         now = ctx.now
         self._poll(now)
+        self.views = []
+        if self.live is not None and self.state != "failed":
+            self.live.want(now)  # keep live segmentation running only while clones are needed
         if self.state == "ready":
             self._render_clones(frame, ctx)
         elif self.state == "failed":
@@ -157,13 +172,30 @@ class ShadowCloneEffect(Effect):
             bottom = placement.y + placement.height + (1.0 - in_phase) * 0.04 * placement.height
             x, y = int(round(cx - w / 2)), int(round(bottom - h))
             draw_opacity = opacity * min(1.0, in_phase * 1.4)
-            if protect is not None and not (protect[2] <= x or protect[0] >= x + w
-                                            or protect[3] <= y or protect[1] >= y + h):
-                # rare: clone overlaps the live user, so carve a feathered hole (slower path)
-                alpha = protect_alpha(sprite.alpha, (x, y), protect, 0.03 * ctx.min_dim)
-                blend_alpha(frame, sprite.bgr, alpha, x, y, draw_opacity)
+            cut = self.cutout
+            assert cut is not None
+            factor = ctx.width / cut.frame_size[0]
+            bbox = tuple(v * factor for v in cut.bbox)
+            scale = w / max(bbox[2] - bbox[0], 1.0)
+            offset = (x - bbox[0] * scale, y - bbox[1] * scale)
+            live = self._live_patch(ctx, bbox, scale, offset)
+            if live is not None:
+                bgr, alpha, lx, ly = live
+                alpha = self._behind_user(alpha, lx, ly)
+                blend_alpha(frame, bgr, alpha, lx, ly, draw_opacity)
+                observation = self.live.latest.observation if self.live and self.live.latest \
+                    else None
             else:
-                blend_prepared(frame, sprite, x, y, draw_opacity)
+                if protect is not None and not (protect[2] <= x or protect[0] >= x + w
+                                                or protect[3] <= y or protect[1] >= y + h):
+                    # rare: clone overlaps the live user, so carve a feathered hole (slower)
+                    alpha = protect_alpha(sprite.alpha, (x, y), protect, 0.03 * ctx.min_dim)
+                    blend_alpha(frame, sprite.bgr, alpha, x, y, draw_opacity)
+                else:
+                    blend_prepared(frame, sprite, x, y, draw_opacity)
+                observation = self._captured_obs
+            self.views.append(CloneView(scale, offset, draw_opacity, observation, ctx.width,
+                                        ctx.height))
             box = (x, y + 0.15 * h, x + w, y + h)
             if f"in{index}" not in self._bursts:
                 self._bursts.add(f"in{index}")
@@ -177,6 +209,73 @@ class ShadowCloneEffect(Effect):
         self._smoke.render(frame, ctx.now, opacity=c.intensity)
         if plan.notes and t < 2.0:
             self._banner(frame, "SHADOW CLONE: " + plan.notes[0])
+
+    def _behind_user(self, alpha: np.ndarray, x: int, y: int) -> np.ndarray:
+        """Hide the clone wherever the user's own silhouette (live mask) is: user in front."""
+        latest = self.live.latest if self.live is not None else None
+        if latest is None:
+            return alpha
+        h, w = alpha.shape[:2]
+        fh, fw = latest.mask.shape[:2]
+        x0, y0, x1, y1 = max(x, 0), max(y, 0), min(x + w, fw), min(y + h, fh)
+        if x1 <= x0 or y1 <= y0:
+            return alpha
+        user = np.clip((latest.mask[y0:y1, x0:x1] - 0.35) / 0.3, 0.0, 1.0)
+        if not user.any():
+            return alpha
+        out = alpha.copy()
+        out[y0 - y : y1 - y, x0 - x : x1 - x] *= 1.0 - user
+        return out
+
+    def _live_frame(self, ctx: EffectContext) -> LiveFrame | None:
+        if self.live is None:
+            return None
+        latest = self.live.latest
+        if latest is None or latest.t < self.started_at - 0.05:
+            return None  # only frames from this activation on
+        if ctx.now - latest.t > self.config.clone_live_max_age_s:
+            return None
+        if latest.frame.shape[:2] != (ctx.height, ctx.width):
+            return None
+        return latest
+
+    def _live_patch(self, ctx: EffectContext, bbox, scale: float, offset):
+        """Scaled crop + alpha of the newest live frame around where the user was captured.
+
+        The source window is wider than the captured person so arm movements stay in the clone.
+        Returns (bgr, alpha, x, y) in frame coordinates, or None to use the snapshot cutout.
+        """
+        latest = self._live_frame(ctx)
+        if latest is None:
+            return None
+        bw, bh = bbox[2] - bbox[0], bbox[3] - bbox[1]
+        x0 = int(max(bbox[0] - 0.35 * bw, 0))
+        x1 = int(min(bbox[2] + 0.35 * bw, ctx.width))
+        y0 = int(max(bbox[1] - 0.15 * bh, 0))
+        y1 = ctx.height
+        if x1 - x0 < 8 or y1 - y0 < 8:
+            return None
+        dx, dy = int(round(x0 * scale + offset[0])), int(round(y0 * scale + offset[1]))
+        size = (max(1, int(round((x1 - x0) * scale))), max(1, int(round((y1 - y0) * scale))))
+        key = (latest.serial, x0, y0, x1, y1, size)
+        cached = self._live_cache.get(key)
+        if cached is None:
+            if len(self._live_cache) > 4:
+                self._live_cache.clear()
+            interp = cv2.INTER_AREA if scale < 1.0 else cv2.INTER_LINEAR
+            bgr = cv2.resize(latest.frame[y0:y1, x0:x1], size, interpolation=interp)
+            soft = np.clip((latest.mask[y0:y1, x0:x1] - 0.35) / 0.3, 0.0, 1.0)
+            alpha = cv2.resize(soft.astype(np.float32), size, interpolation=cv2.INTER_LINEAR)
+            rows, cols = np.nonzero(alpha.max(axis=1) > 0.01)[0], np.nonzero(
+                alpha.max(axis=0) > 0.01)[0]
+            if rows.size == 0:
+                return None
+            r0, r1, c0, c1 = rows[0], rows[-1] + 1, cols[0], cols[-1] + 1  # drop empty margins
+            cached = (bgr[r0:r1, c0:c1], alpha[r0:r1, c0:c1], int(c0), int(r0))
+            self._live_cache[key] = cached
+            self.live_frames_used += 1
+        bgr, alpha, cx, cy = cached
+        return bgr, alpha, dx + cx, dy + cy  # the position differs per clone; the crop does not
 
     def _render_fallback(self, frame: np.ndarray, ctx: EffectContext) -> None:
         box = ctx.person_bbox() or (0.3 * ctx.width, 0.2 * ctx.height, 0.7 * ctx.width, ctx.height)

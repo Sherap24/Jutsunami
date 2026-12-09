@@ -46,6 +46,32 @@ class LandmarkHistory:
         self._rows.clear()
 
 
+@dataclass(frozen=True)
+class CloneView:
+    """Where one Shadow Clone is drawn: maps user pixel coordinates to clone pixel coordinates.
+
+    ``observation`` holds the landmarks belonging to the image the clone was cut from (a live
+    clone lags the camera slightly), so hand effects line up with the clone's own hands.
+    """
+
+    scale: float
+    offset: tuple[float, float]
+    opacity: float
+    observation: Observation | None
+    width: int
+    height: int
+
+    def map(self, point: tuple[float, float]) -> tuple[float, float]:
+        return (point[0] * self.scale + self.offset[0], point[1] * self.scale + self.offset[1])
+
+    def hands(self) -> list[tuple[str, tuple[float, float]]]:
+        """(handedness, clone-space pixel centre) for the clone's own hands."""
+        if self.observation is None:
+            return []
+        return [(h.handedness, self.map((float(c[0]) * self.width, float(c[1]) * self.height)))
+                for h in self.observation.hands for c in (hand_center(h),)]
+
+
 @dataclass
 class EffectContext:
     width: int
@@ -54,6 +80,7 @@ class EffectContext:
     dt: float
     observation: Observation | None
     history: LandmarkHistory = field(default_factory=LandmarkHistory)
+    clone_views: list[CloneView] = field(default_factory=list)
 
     @property
     def min_dim(self) -> int:
