@@ -15,8 +15,9 @@ class TemporalConfig:
     activation_frames: int = 6
     window_frames: int = 8
     margin: float = 0.08
-    cooldown_s: float = 2.0
-    sequence_timeout_s: float = 2.5
+    cooldown_s: float = 2.0  # before the same move can fire again
+    global_cooldown_s: float = 0.6  # before any move can fire (lets jutsus be chained quickly)
+    sequence_timeout_s: float = 3.0
 
 
 class TemporalGate:
@@ -26,11 +27,13 @@ class TemporalGate:
         self.config = config or TemporalConfig()
         self._history: deque[tuple[float, list[Evidence]]] = deque(maxlen=self.config.window_frames)
         self._cooldown_until = 0.0
+        self._move_cooldown: dict[str, float] = {}
         self._charge_at: float | None = None
 
     def reset(self) -> None:
         self._history.clear()
         self._cooldown_until = 0.0
+        self._move_cooldown.clear()
         self._charge_at = None
 
     def update(
@@ -42,10 +45,13 @@ class TemporalGate:
         if not enabled:
             self._history.clear()
             return Decision(AppState.PAUSED, message="Recognition paused")
+        valid = [item for item in evidence if item.score >= self.config.min_score]
         if timestamp_s < self._cooldown_until:
+            # A charge made while cooling down still counts, so a second Kamehameha does not
+            # require waiting before starting to charge.
+            self._track_sequence(timestamp_s, valid)
             return Decision(AppState.COOLDOWN, message="Cooldown")
 
-        valid = [item for item in evidence if item.score >= self.config.min_score]
         self._track_sequence(timestamp_s, valid)
         self._history.append((timestamp_s, valid))
         if not valid:
@@ -59,6 +65,10 @@ class TemporalGate:
         if top.move_id == "kamehameha" and not self._sequence_ready(timestamp_s):
             return Decision(AppState.RECOGNIZING, top, message="Release needs a recent charge")
 
+        if timestamp_s < self._move_cooldown.get(top.move_id, 0.0):
+            self._history.clear()  # a held pose needs fresh stable frames after its cooldown
+            return Decision(AppState.COOLDOWN, top, message="Cooldown")
+
         stable = self._stable_count(top.move_id, top.stage)
         if stable < self.config.activation_frames:
             return Decision(
@@ -67,7 +77,8 @@ class TemporalGate:
                 message=f"Hold steady {stable}/{self.config.activation_frames}",
             )
         move = MOVES[top.move_id]
-        self._cooldown_until = timestamp_s + self.config.cooldown_s
+        self._cooldown_until = timestamp_s + self.config.global_cooldown_s
+        self._move_cooldown[top.move_id] = timestamp_s + self.config.cooldown_s
         self._history.clear()
         if top.move_id == "kamehameha":
             self._charge_at = None

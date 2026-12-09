@@ -42,3 +42,31 @@ def test_pause_and_reset() -> None:
     temporal.reset()
     assert temporal.update(0.1, []).state == AppState.READY
 
+
+
+def test_charge_seen_during_cooldown_enables_the_next_release() -> None:
+    temporal = gate()
+    charge = [Evidence("kamehameha", 0.9, stage="charge")]
+    release = [Evidence("kamehameha", 0.9, stage="release")]
+    temporal.update(0.0, charge)
+    states = [temporal.update(t, release).state for t in (0.1, 0.2, 0.3)]
+    assert states[-1] == AppState.ACTIVATED
+    assert temporal.update(0.8, charge).state == AppState.COOLDOWN  # charging while cooling down
+    states = [temporal.update(t, release).state for t in (1.4, 1.5, 1.6)]
+    assert states[-1] == AppState.ACTIVATED
+
+
+def test_a_different_move_can_follow_quickly_but_the_same_move_waits() -> None:
+    temporal = TemporalGate(TemporalConfig(activation_frames=3, cooldown_s=2.0,
+                                           global_cooldown_s=0.5))
+    clone, rasengan = [Evidence("shadow_clone", 0.9)], [Evidence("rasengan", 0.9)]
+    for t in (0.0, 0.1, 0.2):
+        decision = temporal.update(t, clone)
+    assert decision.state == AppState.ACTIVATED
+    assert temporal.update(0.4, rasengan).state == AppState.COOLDOWN  # brief global pause
+    states = [temporal.update(t, rasengan).state for t in (0.8, 0.9, 1.0)]
+    assert states[-1] == AppState.ACTIVATED
+    states = [temporal.update(t, clone).state for t in (1.6, 1.7, 1.8, 1.9)]
+    assert AppState.ACTIVATED not in states  # Shadow Clone is still cooling down
+    states = [temporal.update(t, clone).state for t in (2.3, 2.4, 2.5)]
+    assert states[-1] == AppState.ACTIVATED
