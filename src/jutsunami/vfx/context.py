@@ -93,7 +93,8 @@ class EffectContext:
         if not xs:
             return None
         x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
-        ls, rs, nose = self.pose_point(L_SHOULDER), self.pose_point(R_SHOULDER), self.pose_point(NOSE)
+        ls, rs = self.pose_point(L_SHOULDER), self.pose_point(R_SHOULDER)
+        nose = self.pose_point(NOSE)
         if ls and rs:
             shoulder_w = abs(ls[0] - rs[0])
             if nose:

@@ -10,7 +10,7 @@ from ..events import EffectEvent
 
 
 class Effect:
-    """An animation spawned by an EffectEvent; time comes from frame timestamps, not frame counts."""
+    """An animation spawned by an EffectEvent, timed by frame timestamps, not frame counts."""
 
     move_id = ""
     label: str | None = None  # set for degraded/fallback states so they are never silent

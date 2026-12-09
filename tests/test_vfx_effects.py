@@ -77,8 +77,8 @@ def test_clones_stay_inside_frame_for_off_center_user() -> None:
         effect = manager.effects[0]
         assert effect.state == "ready"
         for placement in effect._plan.placements:
-            assert 0 <= placement.x and placement.x + placement.width <= 640
-            assert 0 <= placement.y and placement.y + placement.height <= 480
+            assert placement.x >= 0 and placement.x + placement.width <= 640
+            assert placement.y >= 0 and placement.y + placement.height <= 480
 
 
 def test_clone_timeline_fades_in_holds_and_out() -> None:
@@ -143,7 +143,8 @@ def test_missing_capture_frame_is_a_labelled_failure() -> None:
     obs, frame, _ = scene()
     manager.handle_decision(activated("shadow_clone"), 0.0)  # nothing buffered yet
     manager.render(frame.copy(), obs, 0.1)
-    assert manager.effects[0].state == "failed" and "no captured frame" in manager.effects[0].failure
+    effect = manager.effects[0]
+    assert effect.state == "failed" and "no captured frame" in effect.failure
 
 
 def test_segmentation_timeout_falls_back() -> None:
@@ -195,7 +196,8 @@ def test_kamehameha_charge_follows_tracked_hands() -> None:
         out = frame.copy()
         manager.handle_decision(charging(), 0.5)
         manager.render(out, obs, 0.5)
-        hands = np.mean([h.landmarks[[0, 5, 9, 13, 17], :2].mean(axis=0) for h in obs.hands], axis=0)
+        palms = [h.landmarks[[0, 5, 9, 13, 17], :2].mean(axis=0) for h in obs.hands]
+        hands = np.mean(palms, axis=0)
         cx, cy = centroid(diff_mask(out, frame))
         assert abs(cx - hands[0] * 640) < 0.08 * 640 and abs(cy - hands[1] * 480) < 0.08 * 480
         centroids.append(cx)

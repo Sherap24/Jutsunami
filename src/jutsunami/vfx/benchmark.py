@@ -85,7 +85,7 @@ def measure(scenario: str, size: tuple[int, int], quality: str) -> tuple[float, 
 
 
 def measure_cutout(size: tuple[int, int], runs: int = 8) -> float:
-    """Mean ms for mask gating + connected components + cutout (runs on a worker thread in the app)."""
+    """Mean ms for mask gating, connected components and cutout (a worker thread in the app)."""
     width, height = size
     frame, mask = draw_person(fixture("shadow_clone", 0.0), width, height)
     cfg = VfxConfig()

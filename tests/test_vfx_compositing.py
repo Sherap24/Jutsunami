@@ -1,9 +1,17 @@
 import numpy as np
 import pytest
 
-from jutsunami.vfx.compositing import (GlowCanvas, blend_additive, blend_alpha, clip_roi,
-                                       ease_out, envelope, multiply_map, protect_alpha,
-                                       scale_cutout)
+from jutsunami.vfx.compositing import (
+    GlowCanvas,
+    blend_additive,
+    blend_alpha,
+    clip_roi,
+    ease_out,
+    envelope,
+    multiply_map,
+    protect_alpha,
+    scale_cutout,
+)
 
 
 def test_blend_alpha_full_opacity_copies_source_exactly() -> None:

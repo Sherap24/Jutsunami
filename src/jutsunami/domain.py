@@ -11,7 +11,7 @@ from numpy.typing import NDArray
 Points = NDArray[np.float64]
 
 
-class AppState(str, Enum):
+class AppState(str, Enum):  # noqa: UP042 - keep str() behaviour
     READY = "ready"
     RECOGNIZING = "recognizing"
     ACTIVATED = "activated"

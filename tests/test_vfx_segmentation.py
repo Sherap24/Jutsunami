@@ -1,8 +1,14 @@
 import numpy as np
 
 from jutsunami.vfx.config import VfxConfig
-from jutsunami.vfx.segmentation import (Cutout, CutoutFailure, InlineExecutor, SegmentationService,
-                                        SegmenterUnavailable, extract_cutout)
+from jutsunami.vfx.segmentation import (
+    Cutout,
+    CutoutFailure,
+    InlineExecutor,
+    SegmentationService,
+    SegmenterUnavailable,
+    extract_cutout,
+)
 
 CFG = VfxConfig()
 

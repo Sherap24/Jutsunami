@@ -3,8 +3,14 @@ import json
 import cv2
 import numpy as np
 
-from jutsunami.vfx.sprites import (AssetLoadError, SpriteCache, SpriteSheet, load_sprite_sheet,
-                                   load_sprite_sheet_with_sidecar, procedural_smoke_sheet)
+from jutsunami.vfx.sprites import (
+    AssetLoadError,
+    SpriteCache,
+    SpriteSheet,
+    load_sprite_sheet,
+    load_sprite_sheet_with_sidecar,
+    procedural_smoke_sheet,
+)
 
 
 def make_sheet_png(path, cols=3, rows=2, cell=8, channels=4):
@@ -108,5 +114,5 @@ def test_procedural_smoke_is_deterministic_and_cached() -> None:
     assert a is b and len(a.frames) == 12
     c = procedural_smoke_sheet(32, 6, 99)
     assert len(c.frames) == 6 and c.frames[0].bgr.shape == (32, 32, 3)
-    assert all(0.0 <= f.alpha.min() and f.alpha.max() <= 1.0 for f in a.frames)
+    assert all(f.alpha.min() >= 0.0 and f.alpha.max() <= 1.0 for f in a.frames)
     assert np.array_equal(procedural_smoke_sheet(32, 6, 99).frames[2].alpha, c.frames[2].alpha)

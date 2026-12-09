@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
@@ -105,7 +106,8 @@ def extract_cutout(frame_bgr: np.ndarray, mask: np.ndarray | None, config: VfxCo
     region = m[y0:y1, x0:x1]
     confidence = float(np.mean(np.abs(region - 0.5) * 2.0))
     if confidence < config.min_mask_confidence:
-        return CutoutFailure(f"low-confidence mask ({confidence:.2f} < {config.min_mask_confidence})")
+        minimum = config.min_mask_confidence
+        return CutoutFailure(f"low-confidence mask ({confidence:.2f} < {minimum})")
 
     keep_soft = cv2.GaussianBlur(
         cv2.dilate(keep.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(np.float32),
@@ -165,8 +167,6 @@ class SegmentationService:
     def close(self) -> None:
         segmenter = self._segmenter
         if segmenter is not None:
-            try:
+            with contextlib.suppress(Exception):
                 self._executor.submit(segmenter.close).result(timeout=2.0)
-            except Exception:  # noqa: BLE001
-                pass
         self._executor.shutdown(wait=False)

@@ -1,4 +1,4 @@
-"""Unlimited Void-inspired effect: expanding darkened field with abstract particles, user kept visible."""
+"""Unlimited Void-inspired effect: expanding dark field and particles, user kept visible."""
 
 from __future__ import annotations
 
@@ -98,7 +98,8 @@ class UnlimitedVoidEffect(Effect):
             ang = k / 18.0 * math.tau + 0.3 * k
             rho = ((k * 0.37 + t * 0.35) % 1.0) * min(radius, max_r)
             a = (fx + math.cos(ang) * rho, fy + math.sin(ang) * rho)
-            b = (fx + math.cos(ang) * (rho + 0.05 * max_r), fy + math.sin(ang) * (rho + 0.05 * max_r))
+            b = (fx + math.cos(ang) * (rho + 0.05 * max_r),
+                 fy + math.sin(ang) * (rho + 0.05 * max_r))
             canvas.line(a, b, PINK, max(1.0, 0.003 * unit))
         canvas.composite(frame, sigma=0.008 * unit, core_gain=0.9, glow_gain=0.8,
                          master=env * cfg.intensity)

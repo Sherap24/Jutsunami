@@ -8,8 +8,18 @@ import numpy as np
 
 from ..compositing import GlowCanvas, envelope
 from ..config import VfxConfig
-from ..context import (L_ELBOW, L_HIP, L_SHOULDER, L_WRIST, NOSE, R_ELBOW, R_HIP, R_SHOULDER,
-                       R_WRIST, EffectContext)
+from ..context import (
+    L_ELBOW,
+    L_HIP,
+    L_SHOULDER,
+    L_WRIST,
+    NOSE,
+    R_ELBOW,
+    R_HIP,
+    R_SHOULDER,
+    R_WRIST,
+    EffectContext,
+)
 from ..sprites import SpriteSheet
 from .base import Effect
 from .smoke import Puff, SmokeField
@@ -97,8 +107,9 @@ class GearSecondEffect(Effect):
 
     def _render_trails(self, frame, ctx, env) -> None:
         cfg = self.config
-        keys = [k for k in ctx.history.keys() if k.startswith("wrist")] or [
-            k for k in ctx.history.keys() if k.startswith("hand")]
+        names = ctx.history.keys()
+        keys = [k for k in names if k.startswith("wrist")] or [
+            k for k in names if k.startswith("hand")]
         tracks = {k: ctx.history.track(k, ctx.now - 0.45) for k in keys}
         pts = [ctx.px(s[1], s[2]) for samples in tracks.values() for s in samples]
         if len(pts) < 2:

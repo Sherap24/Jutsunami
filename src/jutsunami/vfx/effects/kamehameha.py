@@ -9,7 +9,7 @@ import numpy as np
 
 from ..compositing import GlowCanvas, ease_out
 from ..config import VfxConfig
-from ..context import (L_ELBOW, L_WRIST, R_ELBOW, R_WRIST, EffectContext)
+from ..context import L_ELBOW, L_WRIST, R_ELBOW, R_WRIST, EffectContext
 from ..events import EffectEvent
 from .base import Effect
 

@@ -1,4 +1,4 @@
-"""Shadow Clone: duplicates the user's real captured pixels (segmented once, composited statically)."""
+"""Shadow Clone: duplicates the user's real captured pixels (segmented once, then static)."""
 
 from __future__ import annotations
 
@@ -7,8 +7,15 @@ from concurrent.futures import Future
 import cv2
 import numpy as np
 
-from ..compositing import (PreparedSprite, blend_alpha, blend_prepared, ease_out,
-                           ease_out_back, envelope, protect_alpha)
+from ..compositing import (
+    PreparedSprite,
+    blend_alpha,
+    blend_prepared,
+    ease_out,
+    ease_out_back,
+    envelope,
+    protect_alpha,
+)
 from ..config import VfxConfig
 from ..context import EffectContext
 from ..events import EffectEvent
@@ -72,7 +79,8 @@ class ShadowCloneEffect(Effect):
         if self.retired_done(now):
             return True
         if self.state == "failed":
-            return self.failed_at is not None and now - self.failed_at > self.config.fallback_banner_s
+            banner_s = self.config.fallback_banner_s
+            return self.failed_at is not None and now - self.failed_at > banner_s
         if self.state == "ready":
             # let the dissolve smoke finish so nothing pops out when the clones end
             return (self.ready_at is not None and now - self.ready_at >= self._total()
@@ -176,7 +184,8 @@ class ShadowCloneEffect(Effect):
             self._bursts.add("fb")
             n = max(2, int(6 * self.config.particle_scale))
             for gx in (box[0] - 0.12 * ctx.width, box[2] + 0.12 * ctx.width):
-                self._smoke.burst(self._rng, ctx.now, (gx - 20, box[3] * 0.5, gx + 20, box[3] * 0.9),
+                area = (gx - 20, box[3] * 0.5, gx + 20, box[3] * 0.9)
+                self._smoke.burst(self._rng, ctx.now, area,
                                   n, 0.12 * ctx.min_dim, 1.2, 0.6, 0.05 * ctx.height)
         self._smoke.render(frame, ctx.now, opacity=0.6 * self.config.intensity)
         self._banner(frame, self.label or "SHADOW CLONE FALLBACK")

@@ -1,4 +1,4 @@
-"""Pure clone layout: place clones beside the live person, inside the frame, without covering them."""
+"""Pure clone layout: clones beside the live person, inside the frame, not covering them."""
 
 from __future__ import annotations
 

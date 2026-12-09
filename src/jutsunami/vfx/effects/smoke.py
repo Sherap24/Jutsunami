@@ -47,7 +47,8 @@ class SmokeField:
         for _ in range(count):
             self.emit(Puff(
                 x=float(rng.uniform(x0, x1)), y=float(rng.uniform(y0, y1)),
-                size0=size * float(rng.uniform(0.5, 0.8)), size1=size * float(rng.uniform(1.1, 1.6)),
+                size0=size * float(rng.uniform(0.5, 0.8)),
+                size1=size * float(rng.uniform(1.1, 1.6)),
                 t0=now + float(rng.uniform(0.0, 0.18)), life=life * float(rng.uniform(0.8, 1.2)),
                 dx=float(rng.uniform(-0.15, 0.15)) * size, dy=-rise * float(rng.uniform(0.6, 1.2)),
                 peak=peak,
