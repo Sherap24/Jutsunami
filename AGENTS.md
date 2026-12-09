@@ -7,7 +7,8 @@
 - Preserve the `unknown` outcome, temporal winner margin, and cooldown when adding classes
   (cooldown is per move, plus a short global pause after any activation).
 - Keep perception, evidence generation, temporal decisions, and presentation separable.
-- Do not commit recordings, faces, secrets, downloaded task models, or event logs.
+- Do not commit full recordings, event logs, secrets or downloaded task models. Short, owner-approved
+  demo clips of real runs belong only in `docs/media/`.
 - Use only original procedural effects; do not add copyrighted footage, art, or audio.
 
 ## Commands

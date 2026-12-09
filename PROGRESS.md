@@ -41,6 +41,7 @@ reproducible run.
   were unavailable there.
 - Git cannot delete files inside `.git` in that environment: leftover `.git/stale-*` lock files and
   `tmp_obj_*` files exist (harmless; see handoff section 9).
+- Early commits were made before a git identity was configured; history was later rewritten under the repository owner's identity.
 
 ## Tests and evidence
 
