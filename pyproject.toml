@@ -13,7 +13,7 @@ dependencies = ["numpy>=1.26,<2", "opencv-python>=4.9,<4.12"]
 
 [project.optional-dependencies]
 # Pinned: later 0.10.x releases drop the `mp.solutions` API this app uses.
-vision = ["mediapipe==0.10.14", "opencv-contrib-python>=4.9,<4.12"]
+vision = ["mediapipe==0.10.21", "opencv-contrib-python>=4.9,<4.12"]
 eval = ["matplotlib>=3.8,<4", "scikit-learn>=1.4,<2"]
 dev = ["pytest>=8,<10", "pytest-cov>=5,<8", "ruff>=0.16,<0.17"]
 

@@ -94,7 +94,8 @@ Kamehameha/shadow_clone ambiguity: fixed 2026-12-08 (see below).
 
 ## 2026-12-08 release preparation
 
-- Pinned `mediapipe==0.10.14` (newer 0.10.x drops `mp.solutions`), capped NumPy < 2 and OpenCV
+- Pinned `mediapipe==0.10.21` (0.10.14 was not offered to pip on the Windows PC; later releases drop
+  `mp.solutions`), capped NumPy < 2 and OpenCV
   < 4.12, and limited Python to 3.11-3.12.
 - Fixed the two-finger score so open palms no longer count; charge-then-release now activates
   Kamehameha through the real gate on synthetic fixtures.

@@ -30,7 +30,7 @@ def main() -> int:
             getattr(mp.solutions, name)
         print("mediapipe solutions API ok")
     except Exception as exc:  # noqa: BLE001
-        print(f"mediapipe solutions API MISSING ({exc}); install mediapipe==0.10.14")
+        print(f"mediapipe solutions API MISSING ({exc}); install mediapipe==0.10.21")
         ok = False
     try:
         import cv2
