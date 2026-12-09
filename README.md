@@ -1,12 +1,75 @@
 # Jutsunami
 
-Jutsunami is a local, real-time computer-vision demo that recognizes **observable,
-anime-inspired gestures** from a webcam. It combines MediaPipe hand/body landmarks,
-interpretable geometric features, a temporal evidence gate, and original OpenCV effects.
-It does not claim to understand fictional abilities, and it includes no anime footage,
-character art, music, or copied visual assets.
+Perform anime-inspired hand signs at your webcam and watch the effect appear. Jutsunami runs
+locally and combines MediaPipe hand/body landmarks, interpretable geometric rules, a temporal
+evidence gate, and original OpenCV effects (including Shadow Clones cut from your own camera
+image). It includes no anime footage, character art, music, or copied visual assets.
 
-## MVP status
+<!-- DEMO VIDEO: paste the github.com/user-attachments/... URL on its own line here -->
+
+![Synthetic renders of the four effects](docs/assets/preview.jpg)
+
+*The image above is a synthetic render from test fixtures with an ideal segmentation mask. It is
+not webcam footage and does not show recognition accuracy.*
+
+## Quick start (Windows)
+
+Requires Python 3.11 or 3.12 (not 3.13: the pinned MediaPipe version is needed).
+
+With Node.js installed, `npm run dev` creates `.venv`, installs dependencies once and starts the
+app. Without Node:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[vision]"
+jutsunami
+```
+
+On macOS/Linux, activate with `source .venv/bin/activate`. `npm run doctor` checks Python,
+OpenCV, MediaPipe and camera access. If camera 0 is not the intended device, use `--camera 1`.
+No cloud service is used.
+
+## How to perform each move
+
+Sit or stand far enough back that your shoulders and both hands are in frame. Hold a pose until
+the counter on screen fills. These tips describe the rules in `recognition.py`.
+
+| Move | How to do it |
+|---|---|
+| Shadow Clone (Naruto) | Both hands close together in the middle of the frame at chest height; index and middle fingers straight, ring and little fingers curled |
+| Unlimited Void (Jujutsu Kaisen) | One hand raised near your face, only the index finger straight |
+| Gear Second (One Piece) | Two fists, low in the frame and well apart (wider than your shoulders), elbows bent |
+| Kamehameha (Dragon Ball) | 1) Open hands together at one side, at lower-chest height. 2) Within 2.5 s, bring them together to the centre with arms extended |
+
+Controls: `Space` pause, `R` reset, `L` landmarks, `E` effects, `V` effect quality, `C` start/stop
+recording, `Q`/`Esc` or closing the window to exit.
+
+Effect flags: `--vfx {full,low,off,legacy}`, `--clone-hold SECONDS`, `--no-segmentation`,
+`--profile`, `--width/--height/--fps`. With npm, put them after `--`:
+`npm run dev -- --vfx low`. If the project lives in OneDrive and installs misbehave, set
+`JUTSUNAMI_VENV` to a folder outside OneDrive.
+
+## Recording a demo
+
+```powershell
+npm run record                    # or: jutsunami --record
+jutsunami --record my-take.mp4    # choose the file
+```
+
+Recording is off unless requested. Files go to `recordings/` (git-ignored) because they show your
+camera image. Playback speed follows the wall clock. The codec is printed when recording starts;
+H.264 (`H264`/`avc1`) plays in browsers, while an `mp4v` file should be converted first:
+`ffmpeg -i in.mp4 -c:v libx264 -crf 28 -pix_fmt yuv420p out.mp4`.
+
+## Limitations
+
+- The recognizers are hand-written heuristics, not trained models.
+- No accuracy, false-activation rate or live frame rate has been measured.
+- There is no recorded, reproducible webcam validation yet.
+- Automated tests use synthetic landmarks. See [limitations](docs/limitations.md).
+
+## Moves and methods
 
 Four franchises have implemented recognition paths:
 
@@ -16,35 +79,6 @@ Four franchises have implemented recognition paths:
 | Dragon Ball | Kamehameha-inspired Wave | Hands together at one side, followed by a central arm extension | Two-stage finite-state sequence |
 | Jujutsu Kaisen | Unlimited Void-inspired Sign | Index-only pointing hand held high near the face | Hand + face-relative geometry |
 | One Piece | Gear Second-inspired Stance | Two separated low fists with bent arms | Hand + pose geometry |
-
-The recognizers are heuristics, not trained ML models. The automated suite validates software
-logic using synthetic landmarks. No real-person accuracy is reported. MediaPipe initialized in
-the development environment, but no camera device was exposed, so live webcam behavior remains
-an explicit validation requirement.
-
-## Quick start
-
-Python 3.11 or 3.12 is recommended.
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -e ".[vision,dev,eval]"
-jutsunami
-```
-
-On macOS/Linux, activate with `source .venv/bin/activate`. If camera 0 is not the intended
-device, run `jutsunami --camera 1`. The application does not use a cloud service.
-
-Controls:
-
-- `Space`: pause/resume recognition
-- `R`: reset temporal state
-- `L`: toggle landmark overlay
-- `E`: toggle effects
-- `Q` or `Esc`: clean exit
-
-Camera failures return a nonzero exit code with a human-readable message.
 
 ## Data capture and evaluation
 
@@ -76,14 +110,13 @@ and evaluation. See [architecture](docs/architecture.md), [research review](docs
 
 ## Verified results
 
-- 18 automated tests passed on Python 3.12.6 (final run: 1.37 seconds).
-- MediaPipe 0.10.14 Holistic initialized successfully on CPU.
-- Controlled fixtures exercise all four moves, unknown rejection, ambiguity rejection,
-  Kamehameha stage ordering, cooldown, pause/reset, landmark validation, serialization, and metrics.
-- A MediaPipe inference on a blank frame passed and returned a valid no-landmark observation.
-- Physical webcam read failed because this execution environment exposes no camera.
-- Ruff could not run locally because it is not installed and outbound package installation is
-  blocked; the declared dev environment includes it.
+- 2026-12-08, Linux, Python 3.13, ruff 0.16.9, pytest 9.1.1: ruff passed and 130 tests passed.
+  The MediaPipe tracking test failed there because that environment has a newer MediaPipe without
+  the `solutions` API; this is why the version is now pinned. The pinned set was not installed in
+  that environment.
+- 2026-11-18, Windows, Python 3.12.6: MediaPipe 0.10.14 Holistic initialised on CPU and handled a
+  blank frame.
+- VFX timing and what was and was not checked: [VFX evaluation](docs/vfx_evaluation.md).
 
 These are engineering contract checks, not evidence of real-world recognition accuracy.
 
@@ -101,19 +134,3 @@ These are engineering contract checks, not evidence of real-world recognition ac
 This is an independent educational fan project. Franchise and technique names identify cultural
 inspiration and belong to their respective owners. Jutsunami code is MIT licensed. MediaPipe is
 used under Apache-2.0; no source code or assets were copied from the reviewed fan projects.
-
-
-## Phase 2 visual effects
-
-Flags: `--vfx {full,low,off,legacy}`, `--clone-hold SECONDS`, `--no-segmentation`, `--profile`.
-Keys: `V` cycles VFX quality, `E` toggles effects, `R` resets. Synthetic demo sheets:
-`python -m jutsunami.vfx.demo --out docs/assets/vfx`. Details: `docs/vfx_evaluation.md`.
-
-## Running with npm (Windows-friendly)
-
-The project is Python; `package.json` only wraps it. `npm run dev` creates `.venv` if needed,
-installs dependencies once, and starts the app. Extra flags go after `--`:
-`npm run dev -- --vfx low --width 1280 --height 720`. Other scripts: `setup`, `test`, `lint`,
-`demo`, `benchmark`, `doctor` (checks Python, OpenCV, MediaPipe and camera access).
-If the project lives in OneDrive and installs misbehave, set `JUTSUNAMI_VENV` to a folder
-outside OneDrive before running. On Windows the camera is opened with DirectShow first.

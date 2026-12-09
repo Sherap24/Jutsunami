@@ -47,3 +47,10 @@ evaluation commands in the README with session-separated data.
 - Found `logs/events.jsonl` with 11 activation records (2026-11-18 21:30-21:33 UTC) of unexplained
   origin. No recording or capture accompanies it, so it is not counted as webcam verification.
 - No physical webcam run was performed or verified in this step.
+
+## 2026-12-08 - Release preparation checks
+
+- Linux, Python 3.13.18, OpenCV 5.0.0, NumPy 2.5.3, ruff 0.16.9, pytest 9.1.1.
+- `ruff check .` passed; `compileall` passed; pytest: 130 passed, 1 failed (`test_tracking`: the
+  installed MediaPipe has no `solutions` API).
+- Synthetic fixtures only. No camera, no recording of a person, no accuracy measurement.

@@ -84,10 +84,22 @@ Tests: 120 passed, 1 skipped via an ad-hoc runner on a Linux VM (not pytest/ruff
 See `docs/PHASE_2_PLAN.md`, `docs/vfx_research.md`, `docs/vfx_evaluation.md`.
 
 Unverified: physical webcam, real MediaPipe masks, real-hand recognition, live FPS, pytest/ruff on Windows.
-Known: Kamehameha gate is ambiguous with shadow_clone on the synthetic pose (thresholds untouched).
+Kamehameha/shadow_clone ambiguity: fixed 2026-12-08 (see below).
 
 ## 2026-11-25 run fixes
 - `npm run dev` failed because the repo had no `package.json`; added npm wrappers (`scripts/dev.mjs`).
 - `.venv` contained only pip (dependencies never installed there); the launcher installs them.
 - Camera opens via DirectShow/MSMF fallback; added `--width/--height/--fps`; `npm run doctor`.
 - Not verified on Windows or a webcam from this environment.
+
+## 2026-12-08 release preparation
+
+- Pinned `mediapipe==0.10.14` (newer 0.10.x drops `mp.solutions`), capped NumPy < 2 and OpenCV
+  < 4.12, and limited Python to 3.11-3.12.
+- Fixed the two-finger score so open palms no longer count; charge-then-release now activates
+  Kamehameha through the real gate on synthetic fixtures.
+- Added opt-in recording (`--record`, key `C`, `npm run record`) and quit on window close.
+- Ruff 0.16.9 clean; pytest 130 passed, 1 failed (`test_tracking`, wrong MediaPipe version in that
+  Linux environment). Python 3.13 there is outside the supported range.
+- Not verified: install of the pinned set on Windows, the video writer codec, webcam behaviour, CI.
+- `logs/events.jsonl` origin is still unconfirmed; it is not counted as webcam validation.

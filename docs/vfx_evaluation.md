@@ -57,7 +57,7 @@ Mask gating + cutout (worker thread, once per activation): 2.7 / 10.0 / 18.3 / 5
 - Idle overhead (no effect): 0.14 ms at 640x480.
 - Hold, Kamehameha and other effects are cheap at 640x480; Void and Gear cost more at 720p+.
 - During development, first full-quality 640x480 means were 17 / 15.6 / 7 ms (clone transition / gear / void); now 7.3 / 4.2 / 7.0.
-- **Kamehameha gate ambiguity:** the synthetic release pose scores 0.881 for kamehameha vs 0.842 for shadow_clone (margin 0.08), so the gate does not activate. Thresholds were deliberately left unchanged; the demo injects the activation. Needs real-hand evidence before any tuning.
+- **Kamehameha gate ambiguity (fixed 2026-12-08):** an open palm scored 0.80 as a two-finger sign, so the synthetic release pose was ambiguous with shadow_clone and never activated. `two_finger_score` now requires ring and little fingers to be curled; thresholds, margin and cooldown are unchanged, and the demo no longer injects the activation. Real-hand behaviour is untested.
 - Segmentation failure, low-confidence masks, missing landmarks, small frames, resolution changes and asset failures are covered by unit tests with fakes; real MediaPipe behavior is untested.
 
 ## Limitations
