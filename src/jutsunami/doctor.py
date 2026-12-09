@@ -10,8 +10,8 @@ import sys
 def main() -> int:
     ok = True
     print(f"python  {sys.version.split()[0]} ({sys.executable})")
-    if not ((3, 11) <= sys.version_info[:2] < (3, 14)):
-        print("  WARN: Python 3.11-3.13 is required")
+    if not ((3, 11) <= sys.version_info[:2] < (3, 13)):
+        print("  WARN: Python 3.11 or 3.12 is required")
         ok = False
     if "onedrive" in os.getcwd().lower():
         print("  NOTE: project is inside OneDrive; if installs or file access misbehave, set "
@@ -23,6 +23,15 @@ def main() -> int:
         except Exception as exc:  # noqa: BLE001 - diagnostic output
             print(f"{name:9} MISSING ({exc})")
             ok = False
+    try:
+        import mediapipe as mp
+
+        for name in ("holistic", "selfie_segmentation"):
+            getattr(mp.solutions, name)
+        print("mediapipe solutions API ok")
+    except Exception as exc:  # noqa: BLE001
+        print(f"mediapipe solutions API MISSING ({exc}); install mediapipe==0.10.14")
+        ok = False
     try:
         import cv2
 
