@@ -54,3 +54,14 @@ evaluation commands in the README with session-separated data.
 - `ruff check .` passed; `compileall` passed; pytest: 130 passed, 1 failed (`test_tracking`: the
   installed MediaPipe has no `solutions` API).
 - Synthetic fixtures only. No camera, no recording of a person, no accuracy measurement.
+
+## 2026-12-08 — Combos (synthetic)
+
+- Reproduced the reported Kamehameha issue on fixtures: charge 1 s, release 1 s, repeated
+  immediately. Before: 1 activation of 2. After (charge tracked during cooldown, 3 s window): 2.
+- Combo fixture (Shadow Clone, Rasengan, throw, Chidori) through the real recognizer and gate:
+  activations in order; Rasengan fired 0.9 s after the clones (was 2.2 s with the global cooldown).
+- Clone replication check: additive-glow pixels with clones vs without were 6916/4413 (Rasengan),
+  12059/7407 (Chidori), 35442/22131 (Kamehameha charge) at 640x480.
+- Effect cost (observe + gate + render, synthetic, 2-CPU VM, segmentation cost excluded): mean
+  7-12 ms at 640x480 and 17-27 ms at 1280x720 with two live clones.

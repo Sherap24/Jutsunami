@@ -104,3 +104,23 @@ Kamehameha/shadow_clone ambiguity: fixed 2026-12-08 (see below).
   Linux environment). Python 3.13 there is outside the supported range.
 - Not verified: install of the pinned set on Windows, the video writer codec, webcam behaviour, CI.
 - `logs/events.jsonl` origin is still unconfirmed; it is not counted as webcam validation.
+
+## 2026-12-08 combos: Rasengan, Chidori, live clones
+
+- New moves `rasengan` and `chidori` (rules in `recognition.py`, fixtures in `synthetic.py`). An
+  open hand is scored by its least extended finger, and a second open hand beside it vetoes both
+  moves, so Kamehameha, Shadow Clone and the other fixtures stay below threshold.
+- `vfx/effects/hand_jutsu.py`: hand-tracked sphere/lightning with charge level, grace period,
+  fade-out, activation shockwave, and flick-to-throw for the Rasengan.
+- Live Shadow Clones: while clones are visible, `LiveFeed` segments the newest camera frame on the
+  worker thread (one request in flight); clones are re-cut from it and drawn behind the user's
+  live silhouette. Clones publish `CloneView`s and Rasengan, Chidori and Kamehameha are repeated
+  on every clone at the clone's own hand. `--frozen-clones` restores the snapshot clones.
+  Default clone hold is now 10 s.
+- Temporal gate: the 2 s cooldown is now per move, with a 0.6 s pause across all moves, so jutsus
+  can be chained. Kamehameha charge is tracked during cooldown and the sequence timeout is 3 s:
+  a back-to-back second Kamehameha failed before this change and fires now (regression test).
+- Tests: ruff clean; 161 of 162 pass in the cloud workspace (Python 3.13, pytest 9.1.1); the failure is
+  `test_tracking`, which needs the pinned MediaPipe. Synthetic only.
+- Not verified: real-hand behaviour of the new poses, real MediaPipe masks for live clones, live
+  frame rate on the user's PC.

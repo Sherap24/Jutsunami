@@ -65,3 +65,18 @@ Mask gating + cutout (worker thread, once per activation): 2.7 / 10.0 / 18.3 / 5
 - Clones can be small (~0.55-0.6 scale) when the person's arms are wide in a narrow frame.
 - Overlapping a clone onto the live user uses a slower protect-alpha path.
 - `config/moves.json` is documentation-only; `RuleConfig.min_score` is unused.
+
+## Live clones and hand jutsus (2026-12-08)
+
+Measured with `run_combo` (synthetic person, ideal mask, segmentation done inline and not
+counted), observe + gate + render per frame, mean / p95 ms, Linux VM, 2 CPUs, Python 3.13:
+
+| scenario | 640x480 | 1280x720 |
+|---|---|---|
+| two live clones | 8.6-11.8 / 11-15 | 24-27 / 30-36 |
+| clones + Rasengan | 7.4-9.0 / 10-15 | 19-21 / 26-33 |
+| clones + thrown Rasengan | 5.2-7.3 / 7-14 | 15-17 / 17-23 |
+| clones + Chidori | 9.0-11.9 / 10-13 | 19-22 / 23-28 |
+
+Ranges are two runs. Real MediaPipe selfie segmentation runs on the worker thread while clones are
+visible and is not included; on the user's PC it adds CPU load, which can lower the tracking rate.

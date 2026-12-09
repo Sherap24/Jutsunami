@@ -4,7 +4,8 @@
 
 - Never describe heuristic evidence as model probability or trained accuracy.
 - Never claim webcam validation without a recorded, reproducible camera run.
-- Preserve the `unknown` outcome, temporal winner margin, and cooldown when adding classes.
+- Preserve the `unknown` outcome, temporal winner margin, and cooldown when adding classes
+  (cooldown is per move, plus a short global pause after any activation).
 - Keep perception, evidence generation, temporal decisions, and presentation separable.
 - Do not commit recordings, faces, secrets, downloaded task models, or event logs.
 - Use only original procedural effects; do not add copyrighted footage, art, or audio.
@@ -53,3 +54,4 @@ items, and the recommended additive architecture.
 - Run: `python -m jutsunami --vfx full|low|off|legacy [--clone-hold S] [--no-segmentation] [--profile]`; key `V` cycles quality.
 - Demo/benchmark: `python -m jutsunami.vfx.demo --out docs/assets/vfx`, `python -m jutsunami.vfx.benchmark`.
 - Never claim webcam verification without a real run; see `docs/vfx_evaluation.md`.
+- Effects that should be repeated on Shadow Clones read `ctx.clone_views` (see `hand_jutsu.py`).
