@@ -11,6 +11,8 @@ from .features import (
     elbow_extension,
     fist_score,
     hand_center,
+    open_hand_score,
+    palm_direction,
     point_score,
     torso_scale,
     two_finger_score,
@@ -36,6 +38,8 @@ class RuleRecognizer:
             self._unlimited_void(observation),
             self._gear_second(observation),
             self._kamehameha_stage(observation),
+            self._rasengan(observation),
+            self._chidori(observation),
         ]
         present = (item for item in evidence if item is not None)
         return sorted(present, key=lambda item: item.score, reverse=True)
@@ -112,3 +116,62 @@ class RuleRecognizer:
         return Evidence("kamehameha", release, {"together": together, "central": central,
                                                  "arm_extension": extended}, "release")
 
+
+    @staticmethod
+    def _other_open_nearby(obs: Observation, hand) -> float:
+        """How much a second open hand sits close to this one (Kamehameha-like): 0..1."""
+        others = [other for other in obs.hands if other is not hand]
+        if not others:
+            return 0.0
+        scale = torso_scale(obs)
+        center = hand_center(hand)
+        return max(
+            min(open_hand_score(other),
+                ramp_down(distance(hand_center(other), center) / scale, 0.35, 0.9))
+            for other in others
+        )
+
+    def _rasengan(self, obs: Observation) -> Evidence | None:
+        if not obs.hands:
+            return None
+
+        def score(hand) -> tuple[float, dict[str, float]]:
+            center = hand_center(hand)
+            opened = open_hand_score(hand)
+            upright = ramp_up(-float(palm_direction(hand)[1]), 0.25, 0.8)
+            height = ramp_down(abs(float(center[1]) - 0.42), 0.12, 0.3)
+            if obs.pose is not None and obs.pose[0, 3] > 0.5:
+                away = ramp_up(distance(center, obs.pose[0]) / torso_scale(obs), 0.45, 0.9)
+            else:
+                away = ramp_up(abs(float(center[0]) - 0.5), 0.05, 0.2)
+            lone = 1.0 - self._other_open_nearby(obs, hand)
+            value = weighted_mean([(opened, 0.45), (upright, 0.3), (height, 0.15), (away, 0.1)])
+            return value * lone, {"open_hand": opened, "fingers_up": upright,
+                                  "shoulder_height": height, "away_from_face": away,
+                                  "single_open_hand": lone}
+
+        value, components = max((score(hand) for hand in obs.hands), key=lambda item: item[0])
+        return Evidence("rasengan", value, components)
+
+    def _chidori(self, obs: Observation) -> Evidence | None:
+        if not obs.hands:
+            return None
+        scale = torso_scale(obs)
+
+        def score(hand) -> tuple[float, dict[str, float]]:
+            center = hand_center(hand)
+            opened = open_hand_score(hand)
+            down = ramp_up(float(palm_direction(hand)[1]), 0.25, 0.8)
+            low = ramp_up(float(center[1]), 0.45, 0.62)
+            grip = 0.6
+            for other in obs.hands:
+                if other is not hand:
+                    near_wrist = distance(hand_center(other), hand.landmarks[0]) / scale
+                    grip = max(grip, ramp_down(near_wrist, 0.15, 0.5))
+            lone = 1.0 - self._other_open_nearby(obs, hand)
+            value = weighted_mean([(opened, 0.4), (down, 0.35), (low, 0.15), (grip, 0.1)])
+            return value * lone, {"open_hand": opened, "fingers_down": down, "low": low,
+                                  "wrist_grip": grip, "single_open_hand": lone}
+
+        value, components = max((score(hand) for hand in obs.hands), key=lambda item: item[0])
+        return Evidence("chidori", value, components)

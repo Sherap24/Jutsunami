@@ -54,6 +54,20 @@ def two_finger_score(hand: Hand) -> float:
     return float(min(0.5 * (scores["index"] + scores["middle"]), curled))
 
 
+def open_hand_score(hand: Hand) -> float:
+    """All four fingers extended; dominated by the least extended finger, so a two-finger or
+    pointing hand is not open."""
+    values = [finger_extension(hand, name) for name in ("index", "middle", "ring", "pinky")]
+    return float(0.25 * np.mean(values) + 0.75 * min(values))
+
+
+def palm_direction(hand: Hand) -> np.ndarray:
+    """Unit 2D vector from the wrist to the middle-finger knuckle (image y points down)."""
+    vector = hand.landmarks[9, :2] - hand.landmarks[0, :2]
+    norm = float(np.linalg.norm(vector))
+    return vector / norm if norm > 1e-6 else np.array([0.0, -1.0])
+
+
 def hand_center(hand: Hand) -> np.ndarray:
     return np.mean(hand.landmarks[[0, 5, 9, 13, 17], :2], axis=0)
 

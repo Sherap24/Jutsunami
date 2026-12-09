@@ -13,6 +13,7 @@ def make_hand(
     extended: set[str] | None = None,
     scale: float = 0.12,
     handedness: str = "Unknown",
+    fingers_down: bool = False,
 ) -> Hand:
     """Create a simple articulated hand skeleton for controlled software tests."""
     extended = extended or set()
@@ -33,6 +34,8 @@ def make_hand(
             points[pip, :2] = (cx + offset, cy - 0.18 * scale)
             points[dip, :2] = (cx + offset + direction * 0.22 * scale, cy - 0.03 * scale)
             points[tip, :2] = (cx + offset + direction * 0.2 * scale, cy + 0.2 * scale)
+    if fingers_down:  # mirror vertically about the centre: wrist above, fingertips below
+        points[:, 1] = 2 * cy - points[:, 1]
     return Hand(points, handedness)
 
 
@@ -77,6 +80,16 @@ def fixture(label: str, timestamp_s: float = 0.0, stage: str | None = None) -> O
         )
         pose = make_pose(wrists=((0.47, 0.43), (0.53, 0.43)), elbows=((0.44, 0.40), (0.56, 0.40)))
         return Observation(timestamp_s, hands, pose)
+    if label == "rasengan":
+        hand = make_hand((0.27, 0.4), {"index", "middle", "ring", "pinky"}, handedness="Left")
+        pose = make_pose(wrists=((0.27, 0.47), (0.62, 0.8)), elbows=((0.3, 0.55), (0.62, 0.66)))
+        return Observation(timestamp_s, (hand,), pose)
+    if label == "chidori":
+        open_hand = make_hand((0.66, 0.7), {"index", "middle", "ring", "pinky"},
+                              handedness="Right", fingers_down=True)
+        grip = make_hand((0.66, 0.6), handedness="Left")
+        pose = make_pose(wrists=((0.64, 0.62), (0.66, 0.63)), elbows=((0.5, 0.58), (0.72, 0.52)))
+        return Observation(timestamp_s, (open_hand, grip), pose)
     if label == "unknown":
         return Observation(timestamp_s, (make_hand((0.15, 0.82), {"thumb", "pinky"}),), None)
     raise ValueError(f"unknown synthetic fixture: {label}/{stage}")
