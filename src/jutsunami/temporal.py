@@ -46,19 +46,21 @@ class TemporalGate:
             self._history.clear()
             return Decision(AppState.PAUSED, message="Recognition paused")
         valid = [item for item in evidence if item.score >= self.config.min_score]
+        ambiguous = len(valid) > 1 and valid[0].score - valid[1].score < self.config.margin
+        winner = [] if ambiguous else valid[:1]
         if timestamp_s < self._cooldown_until:
             # A charge made while cooling down still counts, so a second Kamehameha does not
             # require waiting before starting to charge.
-            self._track_sequence(timestamp_s, valid)
+            self._track_sequence(timestamp_s, winner)
             return Decision(AppState.COOLDOWN, message="Cooldown")
 
-        self._track_sequence(timestamp_s, valid)
-        self._history.append((timestamp_s, valid))
+        self._track_sequence(timestamp_s, winner)
+        self._history.append((timestamp_s, winner))
         if not valid:
             return Decision(AppState.READY, message="No recognized gesture")
 
         top = valid[0]
-        if len(valid) > 1 and top.score - valid[1].score < self.config.margin:
+        if ambiguous:
             return Decision(AppState.RECOGNIZING, top, message="Ambiguous gesture")
         if top.move_id == "kamehameha" and top.stage != "release":
             return Decision(AppState.RECOGNIZING, top, message="Charge detected; extend centrally")

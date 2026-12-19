@@ -8,7 +8,7 @@ from jutsunami.synthetic import fixture
 
 @pytest.mark.parametrize(
     ("label", "stage"),
-    [("shadow_clone", None), ("unlimited_void", None), ("gear_second", None),
+    [("shadow_clone", None), ("gear_second", None),
      ("kamehameha", "charge"), ("kamehameha", "release")],
 )
 def test_fixture_top_candidate(label: str, stage: str | None) -> None:

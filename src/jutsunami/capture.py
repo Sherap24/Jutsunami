@@ -11,7 +11,7 @@ from .presentation import draw_landmarks
 from .serialization import observation_to_dict
 from .tracking import HolisticTracker
 
-LABELS = ("shadow_clone", "kamehameha", "unlimited_void", "gear_second", "rasengan",
+LABELS = ("shadow_clone", "kamehameha", "gear_second", "rasengan",
           "chidori", "unknown")
 
 

@@ -67,11 +67,15 @@ def run(camera: int = 0, log_path: Path = Path("logs/events.jsonl"),
     try:
         with HolisticTracker() as tracker:
             while True:
+                if perf:
+                    loop_start = time.perf_counter()
                 ok, frame = capture.read()
                 if not ok or frame is None:
                     print("Error: camera stopped returning frames.")
                     return 3
                 frame_start = time.perf_counter()
+                if perf:
+                    perf.add("capture", frame_start - loop_start)
                 frame = cv2.flip(frame, 1)
                 now = time.monotonic()
                 t0 = time.perf_counter()
@@ -81,7 +85,11 @@ def run(camera: int = 0, log_path: Path = Path("logs/events.jsonl"),
                 use_vfx = effects_enabled and not legacy_effects
                 if use_vfx:
                     manager.observe_frame(frame, observation, now)  # clean frame, pre-overlay
+                if perf:
+                    recognition_start = time.perf_counter()
                 decision = engine.process(observation, enabled)
+                if perf:
+                    perf.add("recognition", time.perf_counter() - recognition_start)
                 delta = max(now - last_time, 1e-6)
                 fps = 0.9 * fps + 0.1 * (1.0 / delta) if fps else 1.0 / delta
                 last_time = now
@@ -112,6 +120,8 @@ def run(camera: int = 0, log_path: Path = Path("logs/events.jsonl"),
                 if perf:
                     perf.add("frame_total", time.perf_counter() - frame_start)
                 key = cv2.waitKey(1) & 0xFF
+                if perf:
+                    perf.add("loop_total", time.perf_counter() - loop_start)
                 if key in (ord("q"), 27):
                     return 0
                 visible = _window_visible(cv2)

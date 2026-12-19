@@ -9,22 +9,26 @@ from numpy.typing import ArrayLike
 
 
 def distance(a: ArrayLike, b: ArrayLike) -> float:
-    return float(np.linalg.norm(np.asarray(a, dtype=float)[:2] - np.asarray(b, dtype=float)[:2]))
+    x, y = np.asarray(a, dtype=float)[:2]
+    u, v = np.asarray(b, dtype=float)[:2]
+    return math.hypot(x - u, y - v)
 
 
 def angle(a: ArrayLike, b: ArrayLike, c: ArrayLike) -> float:
     """Return ABC angle in degrees, safely handling collapsed segments."""
-    va = np.asarray(a, dtype=float)[:2] - np.asarray(b, dtype=float)[:2]
-    vc = np.asarray(c, dtype=float)[:2] - np.asarray(b, dtype=float)[:2]
-    denom = np.linalg.norm(va) * np.linalg.norm(vc)
+    x, y = np.asarray(b, dtype=float)[:2]
+    ax, ay = np.asarray(a, dtype=float)[:2]
+    cx, cy = np.asarray(c, dtype=float)[:2]
+    ax, ay, cx, cy = ax - x, ay - y, cx - x, cy - y
+    denom = math.hypot(ax, ay) * math.hypot(cx, cy)
     if denom < 1e-9:
         return 0.0
-    cosine = float(np.clip(np.dot(va, vc) / denom, -1.0, 1.0))
-    return math.degrees(math.acos(cosine))
+    cosine = float((ax * cx + ay * cy) / denom)
+    return math.degrees(math.acos(min(max(cosine, -1.0), 1.0)))
 
 
 def clamp01(value: float) -> float:
-    return float(np.clip(value, 0.0, 1.0))
+    return min(max(float(value), 0.0), 1.0)
 
 
 def ramp_down(value: float, good: float, bad: float) -> float:

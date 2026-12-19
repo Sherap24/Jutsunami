@@ -139,3 +139,7 @@ Kamehameha/shadow_clone ambiguity: fixed 2026-12-08 (see below).
 - Python 3.12.6, pytest 9.2.0: baseline 162 passed, M1 167 passed. Ruff 0.16.10,
   compileall and git diff --check passed. No recording or publication.
 - Next: check sustained performance and address gesture timing at variable FPS.
+
+## Five-move build
+
+Live recognition now evaluates Shadow Clone, Rasengan, Chidori, Kamehameha and Gear Second. Void and Purple are deferred. Prioritize frame rate and simulated impacts on real surfaces next.

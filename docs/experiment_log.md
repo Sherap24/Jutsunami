@@ -104,3 +104,7 @@ In a separate identical-input check, process the same 25 mirrored camera frames 
 using each fresh tracker. Pose, hand coordinates and handedness matched exactly on 25/25
 frames, with hands present in 20. After four warm-up frames, tracker mean / p95 was
 63.17 / 71.05 ms stock and 36.63 / 37.27 ms M1. No images retained.
+
+## Five-move build
+
+Windows Python 3.12.6, pytest 9.2.0, 176 passed. All five retained moves activated individually through the engine on synthetic landmarks. The last pre-change log included all five. No live FPS measurement for this build.

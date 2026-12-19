@@ -9,7 +9,7 @@ def test_evaluation_reports_metrics(tmp_path) -> None:
     dataset = tmp_path / "fixtures.jsonl"
     rows = [
         observation_to_dict(fixture("shadow_clone", 0.0), "shadow_clone"),
-        observation_to_dict(fixture("unlimited_void", 0.1), "unlimited_void"),
+        observation_to_dict(fixture("rasengan", 0.1), "rasengan"),
         observation_to_dict(fixture("gear_second", 0.2), "gear_second"),
         observation_to_dict(fixture("kamehameha", 0.3, "release"), "kamehameha"),
         observation_to_dict(fixture("unknown", 0.4), "unknown"),

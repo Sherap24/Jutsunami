@@ -65,7 +65,9 @@ class HandJutsuEffect(Effect):
         same = [h for h in obs.hands if h.handedness == self.handedness]
         if len(same) == 1:
             return same[0]
-        pool = same or list(obs.hands)
+        if not same:
+            return None
+        pool = same
         if self.anchor is None:
             return max(pool, key=self.pose_score)
         ax, ay = self.anchor
@@ -86,6 +88,8 @@ class HandJutsuEffect(Effect):
             self.anchor = (cx + self._lead[0], cy + self._lead[1])
             self.radius = float(np.clip(0.75 * size, 0.045 * ctx.min_dim, 0.2 * ctx.min_dim))
             self._track.append((now, *self.anchor))
+        else:
+            self._track.clear()
         if hand is not None and self.pose_ok(hand):
             self.last_ok = now
             self.first_ok = self.first_ok if self.first_ok is not None else now
@@ -101,6 +105,9 @@ class HandJutsuEffect(Effect):
     def _maybe_throw(self, ctx: EffectContext) -> None:
         now = ctx.now
         recent = [s for s in self._track if now - s[0] <= 0.12]
+        # At 5-8 FPS one sample interval exceeds the normal smoothing window.
+        if len(recent) == 1 and len(self._track) >= 2 and now - self._track[-2][0] <= 0.20:
+            recent.insert(0, self._track[-2])
         if len(recent) < 2 or recent[-1][0] - recent[0][0] < 0.03:
             return
         (t0, x0, y0), (t1, x1, y1) = recent[0], recent[-1]

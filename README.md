@@ -4,7 +4,7 @@
 
 ### Make the hand sign. Your shadow clones do it too.
 
-Real-time anime-jutsu recognition from your webcam. Six moves, live clones that copy you,
+Real-time anime-jutsu recognition from your webcam. Five moves, live clones that copy you,
 and effects drawn from scratch with OpenCV. Runs fully on your machine.
 
 [![CI](https://github.com/Sherap24/Jutsunami/actions/workflows/ci.yml/badge.svg)](https://github.com/Sherap24/Jutsunami/actions/workflows/ci.yml)
@@ -29,10 +29,12 @@ every move. Frame rate in this recording is about 6 FPS on the author's laptop (
 - **Clones that copy you.** Do the Shadow Clone sign and two clones step out of the camera image.
   They stay for 10 seconds and follow your movement, so they *also* hold a Rasengan, throw a
   Chidori or fire a Kamehameha when you do.
-- **Six jutsus, chained.** A different jutsu can follow 0.6 s after the previous one. Hold a
+- **Five jutsus, chained.** A different jutsu can follow 0.6 s after the previous one. Hold a
   Rasengan in one hand and a Chidori in the other.
 - **Throw it.** Charge a Rasengan, then flick your hand to throw the sphere across the frame.
 - **Nothing borrowed.** Every effect is procedural: no anime footage, art, audio or models.
+
+Unlimited Void and Hollow Purple are deferred experiments. Live recognition scores only the five moves below.
 
 ## 🎬 In action
 
@@ -60,7 +62,6 @@ counter on screen fills.
 | **Rasengan** (Naruto) | One open hand beside you at shoulder height, fingers up, other hand down. Hold it to keep the sphere, close the hand to let it fade, **flick fast** once it is fully charged to throw it |
 | **Chidori** (Naruto) | One open hand held low, fingers pointing down. Gripping that wrist with your other hand is fine |
 | **Kamehameha** (Dragon Ball) | Open hands together at one side, then within 3 s push them to the centre with arms extended. You can start charging the next one right after a beam |
-| **Unlimited Void** (Jujutsu Kaisen) | One hand raised near your face, index finger only |
 | **Gear Second** (One Piece) | Two fists, low and wider than your shoulders, elbows bent |
 
 **Combo recipe:** Shadow Clone sign, then Rasengan, then Chidori. The same jutsu needs about 2 s
