@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import time
 from typing import Any
 
@@ -21,6 +22,8 @@ class HolisticTracker:
         self,
         detection_confidence: float = 0.55,
         tracking_confidence: float = 0.55,
+        *,
+        pose_hands: bool = True,
     ) -> None:
         try:
             import mediapipe as mp
@@ -28,6 +31,14 @@ class HolisticTracker:
             message = "MediaPipe is missing; install with `pip install -e .[vision]`"
             raise TrackerUnavailable(message) from exc
         self._mp = mp
+        if pose_hands:
+            try:
+                from .pose_hands import build_pose_hands
+
+                self._model = build_pose_hands(detection_confidence, tracking_confidence)
+                return
+            except (ImportError, OSError, AttributeError, RuntimeError, ValueError) as exc:
+                logging.getLogger(__name__).warning("Using stock Holistic tracker: %s", exc)
         try:
             self._model = mp.solutions.holistic.Holistic(
                 static_image_mode=False,
@@ -37,7 +48,7 @@ class HolisticTracker:
                 min_detection_confidence=detection_confidence,
                 min_tracking_confidence=tracking_confidence,
             )
-        except (AttributeError, RuntimeError) as exc:
+        except (AttributeError, RuntimeError, OSError, ValueError) as exc:
             raise TrackerUnavailable(f"Unable to initialize MediaPipe Holistic: {exc}") from exc
 
     @staticmethod

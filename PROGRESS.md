@@ -125,3 +125,17 @@ Kamehameha/shadow_clone ambiguity: fixed 2026-12-08 (see below).
   `test_tracking`, which needs the pinned MediaPipe. Synthetic only.
 - Not verified: real-hand behaviour of the new poses, real MediaPipe masks for live clones, live
   frame rate on the user's PC.
+
+
+## 2026-12-18 - M1 local responsiveness
+
+- The default tracker keeps the same pose and hand models and skips unused face mesh work.
+  Windows machines with 8+ logical CPUs use four XNNPACK threads per inference delegate.
+  The stock tracker remains available via HolisticTracker(pose_hands=False) and as a
+  fallback if the optimized graph cannot initialize.
+- At 640x480, full-quality live webcam processing with two visible clones improved from
+  8.7 to 19.8 FPS on the i7-1260P. The short timed comparison used scripted evidence
+  through TemporalGate. See docs/experiment_log.md for conditions and limitations.
+- Python 3.12.6, pytest 9.2.0: baseline 162 passed, M1 167 passed. Ruff 0.16.10,
+  compileall and git diff --check passed. No recording or publication.
+- Next: check sustained performance and address gesture timing at variable FPS.

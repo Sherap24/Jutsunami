@@ -65,3 +65,42 @@ evaluation commands in the README with session-separated data.
   12059/7407 (Chidori), 35442/22131 (Kamehameha charge) at 640x480.
 - Effect cost (observe + gate + render, synthetic, 2-CPU VM, segmentation cost excluded): mean
   7-12 ms at 640x480 and 17-27 ms at 1280x720 with two live clones.
+
+
+## 2026-12-18 - M1 Windows webcam responsiveness
+
+On an Intel i7-1260P (16 logical CPUs), Windows 11, Python 3.12.6, MediaPipe 0.10.21,
+OpenCV 4.11.0 and NumPy 1.26.4, the default tracker skips the unused face mesh. On
+Windows with at least eight logical CPUs, each XNNPACK inference delegate uses four
+threads. No threshold, pose model, resolution, segmentation or rendering changes.
+
+Method: DirectShow camera 0, 640x480 at 30 requested and reported, mirrored, no recording.
+Alternate HolisticTracker(pose_hands=False) and HolisticTracker() with a fresh manager and
+tracker per six-second window. Discard 2.5 s. Use PerfStats around read/flip, tracker,
+observe/recognition, render/landmarks and HUD/imshow/waitKey(1). For clone windows only,
+feed Shadow Clone evidence (0.99) to a separate TemporalGate starting after 0.4 s until
+activation and dispatch that decision. Count actual CloneView objects. This exercises
+real segmentation and rendering, not sign detection accuracy. Other gestures were not
+dispatched. FPS = 1000 / mean loop ms. No event, frame or mask files.
+
+| Mode | Tracker | Frames | Hands observed (total) | Views/frame | Track mean ms | Loop mean / p95 ms | FPS |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Off | Stock | 34 | 55 | 0 | 92.38 | 103.12 / 132.37 | 9.7 |
+| Off | M1 | 80 | 157 | 0 | 30.41 | 43.41 / 51.09 | 23.0 |
+| Low, clones | Stock | 32 | 20 | 2 | 95.29 | 107.89 / 135.96 | 9.3 |
+| Low, clones | M1 | 92 | 28 | 2 | 25.54 | 37.84 / 48.51 | 26.4 |
+| Full, idle | Stock | 35 | 35 | 0 | 93.49 | 100.21 / 126.14 | 10.0 |
+| Full, idle | M1 | 89 | 104 | 0 | 30.60 | 39.42 / 48.23 | 25.4 |
+| Full, clones | Stock | 30 | 50 | 2 | 95.71 | 114.89 / 137.26 | 8.7 |
+| Full, clones | M1 | 70 | 140 | 2 | 30.28 | 50.56 / 60.77 | 19.8 |
+
+The first full clone pair had zero placed views despite active segmentation (stock
+102.16 / 127.26 ms, M1 40.99 / 50.83 ms). Excluded from the two-clone result.
+The second pair had two views per frame and recent masks throughout. Movement varied.
+These short runs measure processing throughput, not sensor-to-screen latency or sustained
+thermal performance. Recording overhead and live recognition accuracy remain unmeasured.
+
+In a separate identical-input check, process the same 25 mirrored camera frames in memory
+using each fresh tracker. Pose, hand coordinates and handedness matched exactly on 25/25
+frames, with hands present in 20. After four warm-up frames, tracker mean / p95 was
+63.17 / 71.05 ms stock and 36.63 / 37.27 ms M1. No images retained.
