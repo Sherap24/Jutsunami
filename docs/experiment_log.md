@@ -81,3 +81,9 @@ Node 24.22.3 passed 20 tests and Chromium 156 passed two targeted Playwright sce
 ## Cross-genre 1v1 effects
 
 Node 24.22.3 passed 21 tests, including opener rotation over three matches and a pause. Chromium 156 passed six Playwright scenarios in 1.7 minutes. With the dev input fixture, the desktop and phone-sized contexts agreed on both opening attacks, the motion special, the final KO and rematch. A production demo at 390 × 844 showed all three punchlines within the stage and the camera stream stayed inactive. Python 3.12.14 passed 162 tests in 51.69 seconds. No participant reaction, camera accuracy or mobile hardware claim.
+
+## Six Seven wrist comparison
+
+Compared the gate from 292f6fa and the revised gate against the isolated RepCounter from itsMarchus/67-Duels at a258e45. The [comparison](../web/SIX_SEVEN.md) describes all 384 generated cases, source links and reproduction details. Compact swaps improved from 0/48 to 48/48. Uneven resting heights still missed in 2/48 cases. No real-person measurements.
+
+A Chromium 156 production smoke check uncovered that the cached MediaPipe loader failed to reinstall ModuleFactory on the second task. Gave the pose loader a distinct module URL and kept the same WASM binary. An isolated worker on the private build then processed 40 blank 640 × 480 frames with both real models active, no activations. Under concurrent Cloud test load the first dual-model result took 4.05 seconds, subsequent blank frames averaged 118 ms. Physical tracking speed and accuracy remain unknown.
