@@ -133,3 +133,5 @@ See [SPRINT_PROGRESS.md](SPRINT_PROGRESS.md) for the browser sprint on codex/jut
 The browser vertical slice now includes private duels, camera setup, practice, Aura Overload, Six Seven, results and rematches. See [web/README.md](web/README.md) for two-device testing. Physical webcam recognition remains unverified.
 
 Browser follow-up: Six Seven now has a dedicated palms-up motion rule and solo drill. See SPRINT_PROGRESS.md.
+
+The browser game now opens each 1v1 with two original comedy attacks. The third gag opens the rematch. Watch demo plays all five attacks without a camera. The full browser suite passed six scenarios. See [the sprint log](SPRINT_PROGRESS.md) for limitations.

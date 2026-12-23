@@ -15,3 +15,5 @@
 ## 1v1 follow-up
 
 - Decoupled Six Seven from the front-facing static palm test. Added a repeatable drill, animated palm-up cue and three-stage progress feedback. Build, 20 Node tests and two targeted Playwright tests passed, including a synthetic cupped-palm knockout. Physical verification pending.
+- Added Alien Pickup, Touch Grass and Talent Show with custom art, synthesized sounds, readable captions and shared server selection. The new Watch demo selector previews all five moves. Kept the fox and tiger, solo drill, rematches, 34/50 damage and local-only video. Synchronized 2v2 stays on the roadmap.
+- Production build and type checking passed. Node passed 21 tests. Playwright passed six scenarios including synchronized desktop and mobile hits, a new rematch opener, mobile caption bounds, and a synthetic palm-up knockout. Reviewed screenshots and enlarged phone captions. Python 3.12.14 passed 162 pytest cases, compileall and Ruff. Both WebSocket seats on the updated private server agreed on Touch Grass at 100 HP. Real webcam, actual phones and internet playtests remain outstanding.

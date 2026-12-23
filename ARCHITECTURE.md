@@ -12,6 +12,10 @@ A six-character random invitation selects one of up to 1,000 ephemeral two-seat 
 
 Both ready votes issue a new turn with a server deadline. The server accepts only the next index, turn and sign during battle. Six Seven also accepts peace, fist, peace. One synchronous transition to attack closes the race and deducts 34 or 50 HP (clamped). Server arrival order breaks ties. RTT can affect fairness. After 2.5 s, show results or start another countdown. Both votes reset the match. A disconnect gives 45 s to resume, replaying interrupted combos with a new turn, retaining committed hits. Leave or 30 min idle closes the room.
 
+## Attack selection
+
+The room chooses a random starting index into the list of comedy attacks. Rounds one and two take consecutive entries. A rematch advances the starting index by two, so the unused third gag opens the next duel. Resuming a turn keeps the assigned attack. From round three onward, Six Seven and Aura Overload alternate. The server sends the attack name and actual damage to both players. Each browser renders its own 2.5-second effect and synthesized audio. Skipping motion or muting sound has no effect on hit resolution.
+
 ## Local perception
 
 Mirrored preview, unmirrored inference. Only one frame in flight at up to 20 Hz. A dedicated worker runs the MediaPipe hand landmarker on up to two hands. Finger extension combines scale-normalized reach with straightness. Sign fit needs 0.72 and a 0.08 margin. Unknown, clipped and ambiguous hands break holds. Require 200 ms and three samples, then 240 ms global and 900 ms per-sign cooldowns. Six Seven sorts hands spatially and requires two opposed swaps with stable extrema 100–1600 ms apart. This is rule evidence, never a probability.

@@ -10,8 +10,10 @@ The browser slice lives under web/. Python, root launcher and existing demos are
 - Verify: `npm test`, `npm run e2e` (includes type check and production build). Chromium is required. In the original Cloud workspace set npm_config_cache=/workspace/scratch/npm if the default cache is unwritable. The Python venv is /workspace/pyenv.
 - Trace sign feedback through src/vision/evidence.ts → gate.ts → worker.ts → src/main.tsx. The server uses shared.ts, server/rooms.ts and server/socket.ts. Only a session token from the current tab can restore a seat. Room state dies on process restart. See [architecture](ARCHITECTURE.md).
 
+The game is still 1v1. The fox and tiger now have three original movie and TV parody attacks in addition to Six Seven and Aura Overload. Watch demo previews each attack without a camera. See web/src/Cutaways.tsx and web/src/cutaways.css. Synchronized 2v2 is deferred.
+
 ## First follow-up
 
 1. Retest the reported palm-up misses using Practice → Six Seven. Run two physical webcams under good and poor lighting. Pay particular attention to curled-finger rejection, partial occlusion, two-hand dropout and whether players can follow the Six Seven swap hint. A one-hand alternate is available. Keep imagery local.
 2. Try iOS Safari and Android Chrome, then simulate high RTT, a sleeping browser, and network recovery. First valid server arrival wins. Late packets never reopen a resolved turn. A modified client can forge individual signs.
-3. Gather consented, session-separated measurements before tuning recognition. Compare time to first hit, false triggers, voluntary rematches and difficulty. The current build has no telemetry. Validate TLS, WSS and limits on any intended deployment before requesting approval to publish.
+3. Gather consented, session-separated measurements before tuning recognition. Compare time to first hit, false triggers, voluntary rematches and difficulty. Check which jokes land on mute and during rematches. The current build has no telemetry. Validate TLS, WSS and limits on any intended deployment before requesting approval to publish.

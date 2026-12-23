@@ -77,3 +77,7 @@ Node 24.22.3, Chromium 156, Linux. Clean build and 18 Node tests passed. Five Pl
 ## Palm-up motion
 
 Node 24.22.3 passed 20 tests and Chromium 156 passed two targeted Playwright scenarios. Synthetic cupped-hand landmarks now pass through both browser workers to a KO. Tests include perspective shortening, brief loss, stale motion and fists. No real-world accuracy measurement.
+
+## Cross-genre 1v1 effects
+
+Node 24.22.3 passed 21 tests, including opener rotation over three matches and a pause. Chromium 156 passed six Playwright scenarios in 1.7 minutes. With the dev input fixture, the desktop and phone-sized contexts agreed on both opening attacks, the motion special, the final KO and rematch. A production demo at 390 × 844 showed all three punchlines within the stage and the camera stream stayed inactive. Python 3.12.14 passed 162 tests in 51.69 seconds. No participant reaction, camera accuracy or mobile hardware claim.
