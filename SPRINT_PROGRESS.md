@@ -11,3 +11,7 @@
 - Release candidate. Added palm-scale calibration, shared one-hand fallback in practice, a standalone duel demo, celebration effects, clearer attack titles and camera feedback. Clean web-only install, model checksum, production build and 18 Node tests (10 vision and 8 multiplayer) passed. npm audit --omit=dev reported zero known vulnerabilities. The build emits non-fatal Lucide “use client” directive warnings.
 - Five Playwright checks passed on Chromium 156 with two independent browser contexts. Production denied then granted fake camera access, loaded the real model, ignored dev mode and released the stream on exit. Dev tests covered a complete four-round match, resume, scorecard export, rematch, settings, practice, invalid-room cleanup and a second duel driven by synthetic landmarks in both workers through a Six Seven KO. The latter replaces detector output, preserving temporal gates, client logic and server. No physical-camera claim.
 - Rechecked Python after integration (162 passed, compilation and Ruff passed). The production process served HTML, application/wasm and a 100 HP WebSocket room on port 3000. A Cloud preview is owner-only. No public deployment or continuation task.
+
+## 1v1 follow-up
+
+- Decoupled Six Seven from the front-facing static palm test. Added a repeatable drill, animated palm-up cue and three-stage progress feedback. Build, 20 Node tests and two targeted Playwright tests passed, including a synthetic cupped-palm knockout. Physical verification pending.

@@ -73,3 +73,7 @@ Linux, Python 3.12.14, MediaPipe 0.10.21. pytest 9.2.0 passed 162 tests, compile
 ## Jutsunami Online browser verification
 
 Node 24.22.3, Chromium 156, Linux. Clean build and 18 Node tests passed. Five Playwright scenarios passed, including real WebSockets and independent contexts. One match used development sign keys, one supplied synthetic hand coordinates to the real gates. The production model start used fake video. For timing, limitations and the existing demo playback outcome see [SPRINT_PROGRESS.md](../SPRINT_PROGRESS.md). No physical-device validation.
+
+## Palm-up motion
+
+Node 24.22.3 passed 20 tests and Chromium 156 passed two targeted Playwright scenarios. Synthetic cupped-hand landmarks now pass through both browser workers to a KO. Tests include perspective shortening, brief loss, stale motion and fists. No real-world accuracy measurement.

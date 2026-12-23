@@ -12,6 +12,6 @@ The browser slice lives under web/. Python, root launcher and existing demos are
 
 ## First follow-up
 
-1. Run two physical webcams under good and poor lighting. Pay particular attention to curled-finger rejection, partial occlusion, two-hand dropout and whether players can follow the Six Seven swap hint. A one-hand alternate is available. Keep imagery local.
+1. Retest the reported palm-up misses using Practice → Six Seven. Run two physical webcams under good and poor lighting. Pay particular attention to curled-finger rejection, partial occlusion, two-hand dropout and whether players can follow the Six Seven swap hint. A one-hand alternate is available. Keep imagery local.
 2. Try iOS Safari and Android Chrome, then simulate high RTT, a sleeping browser, and network recovery. First valid server arrival wins. Late packets never reopen a resolved turn. A modified client can forge individual signs.
 3. Gather consented, session-separated measurements before tuning recognition. Compare time to first hit, false triggers, voluntary rematches and difficulty. The current build has no telemetry. Validate TLS, WSS and limits on any intended deployment before requesting approval to publish.
