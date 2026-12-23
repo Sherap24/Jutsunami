@@ -5,3 +5,9 @@
 EffectManager consumes activation events, maintains a frame buffer, composites procedural effects and replicates attacks on segmented clones. Python CI uses pytest, compileall and Ruff. Synthetic VFX benchmarks exclude detection and display. The README reports ~6 FPS for one owner's demo. docs/media has that video and GIFs, docs/assets has synthetic previews. Neither validates the web implementation. Unmerged codex/m1-responsiveness and codex/m2-five-moves explore separate hands/pose tracking and fewer live rules. Leave both intact.
 
 **Browser design.** Separate web/ package. React and Vite render the client. Local MediaPipe Tasks Vision in a worker feeds geometric evidence and temporal decisions. Node and ws serve one in-memory authority. Only aliases, room/session controls, time sync and discrete sign events cross the socket. No camera frames, recordings, landmarks or microphone. Never trust client-reported damage, clocks or winners. A modified client can still forge individual signs. Use with friends.
+
+## Room contract
+
+A six-character random invitation selects one of up to 1,000 ephemeral two-seat rooms. The invite grants the second seat. Only a private random token returned to its owner can recover a seat. Clients use sessionStorage. The socket checks origin host, payload size, rate and heartbeat. Restarting the process drops all rooms.
+
+Both ready votes issue a new turn with a server deadline. The server accepts only the next index, turn and sign during battle. Six Seven also accepts peace, fist, peace. One synchronous transition to attack closes the race and deducts 34 or 50 HP (clamped). Server arrival order breaks ties. RTT can affect fairness. After 2.5 s, show results or start another countdown. Both votes reset the match. A disconnect gives 45 s to resume, replaying interrupted combos with a new turn, retaining committed hits. Leave or 30 min idle closes the room.
