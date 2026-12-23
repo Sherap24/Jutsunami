@@ -5,3 +5,5 @@ Use only codex/jutsunami-online-v1 in Sherap24/Jutsunami. Check git status befor
 Audit complete. Next integrate authoritative rooms and vision with the web UI. Run npm ci in web/ on a fresh machine. The root npm launcher belongs to Python.
 
 Room logic and /ws transport ready. See web/shared.ts. Next verify both browser clients with real sockets.
+
+Vision worker ready. Serve same-origin /vision assets via npm run dev or npm run build. Verify sign quality with real hands before release.

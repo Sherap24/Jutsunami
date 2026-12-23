@@ -11,3 +11,7 @@ EffectManager consumes activation events, maintains a frame buffer, composites p
 A six-character random invitation selects one of up to 1,000 ephemeral two-seat rooms. The invite grants the second seat. Only a private random token returned to its owner can recover a seat. Clients use sessionStorage. The socket checks origin host, payload size, rate and heartbeat. Restarting the process drops all rooms.
 
 Both ready votes issue a new turn with a server deadline. The server accepts only the next index, turn and sign during battle. Six Seven also accepts peace, fist, peace. One synchronous transition to attack closes the race and deducts 34 or 50 HP (clamped). Server arrival order breaks ties. RTT can affect fairness. After 2.5 s, show results or start another countdown. Both votes reset the match. A disconnect gives 45 s to resume, replaying interrupted combos with a new turn, retaining committed hits. Leave or 30 min idle closes the room.
+
+## Local perception
+
+Mirrored preview, unmirrored inference. Only one frame in flight at up to 20 Hz. A dedicated worker runs the MediaPipe hand landmarker on up to two hands. Finger extension combines scale-normalized reach with straightness. Sign fit needs 0.72 and a 0.08 margin. Unknown, clipped and ambiguous hands break holds. Require 200 ms and three samples, then 240 ms global and 900 ms per-sign cooldowns. Six Seven sorts hands spatially and requires two opposed swaps with stable extrema 120–1300 ms apart. This is rule evidence, never a probability.
