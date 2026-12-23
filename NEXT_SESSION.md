@@ -1,11 +1,17 @@
-# Resume
+# Next session
 
-Use only codex/jutsunami-online-v1 in Sherap24/Jutsunami. Check git status before editing. Read SPRINT_PROGRESS.md, ARCHITECTURE.md and AGENTS.md. Preserve Python. Never redeem resets or enable billing, schedule parallel writers, merge, force push or publish a public service.
+Resume Sherap24/Jutsunami on `codex/jutsunami-online-v1`. Check git status and the remote branch before editing. Read AGENTS.md and [sprint results](SPRINT_PROGRESS.md). Do not use resets, paid continuations, parallel writers, force push, merge or deploy publicly. No continuation was scheduled.
 
-Audit complete. Next integrate authoritative rooms and vision with the web UI. Run npm ci in web/ on a fresh machine. The root npm launcher belongs to Python.
+## Current state
 
-Room logic and /ws transport ready. See web/shared.ts. Next verify both browser clients with real sockets.
+The browser slice lives under web/. Python, root launcher and existing demos are untouched. No cloud database or external inference service. The worker and model files are prepared from locked npm dependencies and a checksum-pinned download, excluded from Git. Node 24 is recommended.
 
-Vision worker ready. Serve same-origin /vision assets via npm run dev or npm run build. Verify sign quality with real hands before release.
+- Fresh checkout: `cd web`, `npm ci`, `npm run dev`. Use [the playtest and hosting guide](web/README.md).
+- Verify: `npm test`, `npm run e2e` (includes type check and production build). Chromium is required. In the original Cloud workspace set npm_config_cache=/workspace/scratch/npm if the default cache is unwritable. The Python venv is /workspace/pyenv.
+- Trace sign feedback through src/vision/evidence.ts → gate.ts → worker.ts → src/main.tsx. The server uses shared.ts, server/rooms.ts and server/socket.ts. Only a session token from the current tab can restore a seat. Room state dies on process restart. See [architecture](ARCHITECTURE.md).
 
-Client, worker, server and browser tests integrated. From web/ use npm run dev, npm run build, npm test, npm run e2e. Next validate the production setup, accessibility, result save, practice, and physical devices.
+## First follow-up
+
+1. Run two physical webcams under good and poor lighting. Pay particular attention to curled-finger rejection, partial occlusion, two-hand dropout and whether players can follow the Six Seven swap hint. A one-hand alternate is available. Keep imagery local.
+2. Try iOS Safari and Android Chrome, then simulate high RTT, a sleeping browser, and network recovery. First valid server arrival wins. Late packets never reopen a resolved turn. A modified client can forge individual signs.
+3. Gather consented, session-separated measurements before tuning recognition. Compare time to first hit, false triggers, voluntary rematches and difficulty. The current build has no telemetry. Validate TLS, WSS and limits on any intended deployment before requesting approval to publish.

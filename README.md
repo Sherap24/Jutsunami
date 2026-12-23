@@ -2,6 +2,8 @@
 
 # 🌀 Jutsunami
 
+**Browser game** · [Jutsunami Online — play a private hand-sign duel](web/README.md)
+
 ### Make the hand sign. Your shadow clones do it too.
 
 Real-time anime-jutsu recognition from your webcam. Six moves, live clones that copy you,

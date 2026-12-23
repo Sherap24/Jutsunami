@@ -15,3 +15,5 @@ Both ready votes issue a new turn with a server deadline. The server accepts onl
 ## Local perception
 
 Mirrored preview, unmirrored inference. Only one frame in flight at up to 20 Hz. A dedicated worker runs the MediaPipe hand landmarker on up to two hands. Finger extension combines scale-normalized reach with straightness. Sign fit needs 0.72 and a 0.08 margin. Unknown, clipped and ambiguous hands break holds. Require 200 ms and three samples, then 240 ms global and 900 ms per-sign cooldowns. Six Seven sorts hands spatially and requires two opposed swaps with stable extrema 120–1300 ms apart. This is rule evidence, never a probability.
+
+The first stable palm sets the vertical swap threshold to 1.15 times the wrist-to-middle-knuckle distance, clamped to 8–13% of image height. Both hands must travel at least 85% of that threshold in opposite directions. No calibration data leaves the worker.

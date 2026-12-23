@@ -129,3 +129,5 @@ Kamehameha/shadow_clone ambiguity: fixed 2026-12-08 (see below).
 ## Online sprint
 
 See [SPRINT_PROGRESS.md](SPRINT_PROGRESS.md) for the browser sprint on codex/jutsunami-online-v1. Python baseline passes 162 pytest cases.
+
+The browser vertical slice now includes private duels, camera setup, practice, Aura Overload, Six Seven, results and rematches. See [web/README.md](web/README.md) for two-device testing. Physical webcam recognition remains unverified.

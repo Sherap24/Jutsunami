@@ -69,3 +69,7 @@ evaluation commands in the README with session-separated data.
 ## Online sprint baseline
 
 Linux, Python 3.12.14, MediaPipe 0.10.21. pytest 9.2.0 passed 162 tests, compileall and Ruff 0.16.10 passed. No live webcam. See [sprint log](../SPRINT_PROGRESS.md) for browser checks.
+
+## Jutsunami Online browser verification
+
+Node 24.22.3, Chromium 156, Linux. Clean build and 18 Node tests passed. Five Playwright scenarios passed, including real WebSockets and independent contexts. One match used development sign keys, one supplied synthetic hand coordinates to the real gates. The production model start used fake video. For timing, limitations and the existing demo playback outcome see [SPRINT_PROGRESS.md](../SPRINT_PROGRESS.md). No physical-device validation.
