@@ -137,3 +137,5 @@ Browser follow-up: Six Seven now has a dedicated palms-up motion rule and solo d
 The browser game now opens each 1v1 with two original comedy attacks. The third gag opens the rematch. Watch demo plays all five attacks without a camera. The full browser suite passed six scenarios. See [the sprint log](SPRINT_PROGRESS.md) for limitations.
 
 Six Seven now accepts smaller alternating movements and can follow wrists via a local pose model if fingers disappear. [The comparison](web/SIX_SEVEN.md) documents source projects, controlled results and physical testing limits.
+
+Jutsunami Online now has project-specific instructions for a main orchestrator and three on-demand specialist agents. See [project roles](AGENTS.md#jutsunami-online-orchestration).

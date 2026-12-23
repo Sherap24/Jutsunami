@@ -87,3 +87,7 @@ Node 24.22.3 passed 21 tests, including opener rotation over three matches and a
 Compared the gate from 292f6fa and the revised gate against the isolated RepCounter from itsMarchus/67-Duels at a258e45. The [comparison](../web/SIX_SEVEN.md) describes all 384 generated cases, source links and reproduction details. Compact swaps improved from 0/48 to 48/48. Uneven resting heights still missed in 2/48 cases. No real-person measurements.
 
 A Chromium 156 production smoke check uncovered that the cached MediaPipe loader failed to reinstall ModuleFactory on the second task. Gave the pose loader a distinct module URL and kept the same WASM binary. An isolated worker on the private build then processed 40 blank 640 × 480 frames with both real models active, no activations. Under concurrent Cloud test load the first dual-model result took 4.05 seconds, subsequent blank frames averaged 118 ms. Physical tracking speed and accuracy remain unknown.
+
+## Project coordination check
+
+Three specialist threads returned scoped handoffs to the orchestrator. Python tomllib parsed all three .codex/agents profiles and their AGENTS.md links resolved. The web suite passed 26 tests. The handoff used live agent threads. Automatic profile discovery in a fresh local client remains untested.

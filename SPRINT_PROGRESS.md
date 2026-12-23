@@ -22,3 +22,7 @@
 
 - Reviewed other implementations and compared 292f6fa with 67 Duels on identical motion traces. See [web/SIX_SEVEN.md](web/SIX_SEVEN.md). Added a smaller swap threshold, a check for differently positioned arms and a local pose fallback only during the gesture. The one-hand alternative stays available. Node 24 passed 26 tests, including 144 compact, rapid and intermittent regressions. Both real MediaPipe tasks started together on the private preview after fixing module caching.
 - Chromium 156 passed all eight scenarios across runs. Five passed initially. After correcting the async detector fixture, loader URL and restarting the test servers with the rebuilt assets, all four targeted checks passed, including the synthetic KO, pose-only drill and both real models on blank input. Type checking, production build and formatting passed. Python 3.12.14 passed 162 tests, compileall and Ruff. No physical camera data was used.
+
+## Main orchestrator and specialist threads
+
+- The main conversation coordinates vision, duel and QA. All three returned read-only handoffs. Project-scoped profiles live under .codex/agents/ and the routing rules are in AGENTS.md. The profiles were checked as TOML and linked from the project instructions. The 26 web tests passed. No gameplay changes.

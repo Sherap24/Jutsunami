@@ -2,6 +2,10 @@
 
 Resume Sherap24/Jutsunami on `codex/jutsunami-online-v1`. Check git status and the remote branch before editing. Read AGENTS.md and [sprint results](SPRINT_PROGRESS.md). Do not use resets, paid continuations, parallel writers, force push, merge or deploy publicly. No continuation was scheduled.
 
+## Main orchestrator
+
+Route requests through the main conversation. Follow the [project roles](AGENTS.md#jutsunami-online-orchestration) and use the specialists on demand. The current priority is a reliable, funny 1v1 game. The player reported improved Six Seven recognition and smooth FPS after d6f4468. Preserve that experience and distinguish this feedback from controlled device measurements.
+
 ## Current state
 
 The browser slice lives under web/. Python, root launcher and existing demos are untouched. No cloud database or external inference service. The worker and model files are prepared from locked npm dependencies and two checksum-pinned model downloads, excluded from Git. Node 24 is recommended.

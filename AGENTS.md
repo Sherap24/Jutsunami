@@ -1,5 +1,27 @@
 # Repository guidance
 
+## Jutsunami Online orchestration
+
+The main conversation is the user's single point of contact for the browser game in `web/`.
+The main orchestrator owns product direction, the plan, integration and the final answer.
+Read [NEXT_SESSION.md](NEXT_SESSION.md) for current state. The Phase 2 notes below concern the Python desktop project.
+
+For substantial work, delegate relevant parts to specialist subagents. Reuse a matching
+thread when available and give it the current decision, scope, acceptance criteria and file ownership.
+Use the project profiles below, or pass their instructions directly when the client supports only general agents.
+
+| Specialist | Responsibility |
+|---|---|
+| [vision](.codex/agents/vision.toml) | Camera, gestures, detection reliability and performance |
+| [duel](.codex/agents/duel.toml) | Game design, 1v1 networking, combat, joke timing and effects |
+| [qa](.codex/agents/qa.toml) | Independent checks, mobile layouts and regression review |
+
+- Handle simple questions directly. For cross-cutting changes, gather independent findings in parallel.
+- Keep one writer at a time in this checkout. The orchestrator may assign a bounded implementation to a specialist, then review the diff before integrating. Keep shared protocol and release decisions with the orchestrator.
+- Ask QA to verify risky changes independently. Coordinate builds and test servers so one check cannot invalidate another.
+- Collect replies, resolve disagreements against the code and tests, and give the user one consolidated update. Never require the user to relay messages between agents.
+- Keep durable decisions and unfinished work in the project handoff. Treat agent threads as on-demand resources. Do not start ongoing jobs for coordination.
+
 ## Invariants
 
 - Never describe heuristic evidence as model probability or trained accuracy.
