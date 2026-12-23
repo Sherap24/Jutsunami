@@ -125,3 +125,7 @@ Kamehameha/shadow_clone ambiguity: fixed 2026-12-08 (see below).
   `test_tracking`, which needs the pinned MediaPipe. Synthetic only.
 - Not verified: real-hand behaviour of the new poses, real MediaPipe masks for live clones, live
   frame rate on the user's PC.
+
+## Online sprint
+
+See [SPRINT_PROGRESS.md](SPRINT_PROGRESS.md) for the browser sprint on codex/jutsunami-online-v1. Python baseline passes 162 pytest cases.

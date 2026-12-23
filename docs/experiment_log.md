@@ -65,3 +65,7 @@ evaluation commands in the README with session-separated data.
   12059/7407 (Chidori), 35442/22131 (Kamehameha charge) at 640x480.
 - Effect cost (observe + gate + render, synthetic, 2-CPU VM, segmentation cost excluded): mean
   7-12 ms at 640x480 and 17-27 ms at 1280x720 with two live clones.
+
+## Online sprint baseline
+
+Linux, Python 3.12.14, MediaPipe 0.10.21. pytest 9.2.0 passed 162 tests, compileall and Ruff 0.16.10 passed. No live webcam. See [sprint log](../SPRINT_PROGRESS.md) for browser checks.
