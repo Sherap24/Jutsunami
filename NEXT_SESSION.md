@@ -7,3 +7,5 @@ Audit complete. Next integrate authoritative rooms and vision with the web UI. R
 Room logic and /ws transport ready. See web/shared.ts. Next verify both browser clients with real sockets.
 
 Vision worker ready. Serve same-origin /vision assets via npm run dev or npm run build. Verify sign quality with real hands before release.
+
+Client, worker, server and browser tests integrated. From web/ use npm run dev, npm run build, npm test, npm run e2e. Next validate the production setup, accessibility, result save, practice, and physical devices.
