@@ -91,3 +91,9 @@ A Chromium 156 production smoke check uncovered that the cached MediaPipe loader
 ## Project coordination check
 
 Three specialist threads returned scoped handoffs to the orchestrator. Python tomllib parsed all three .codex/agents profiles and their AGENTS.md links resolved. The web suite passed 26 tests. The handoff used live agent threads. Automatic profile discovery in a fresh local client remains untested.
+
+## Online playtest and compact Six Seven waves
+
+With Node 24, replayed ±2.6% cupped palms at a 620 ms period across four sample steps and twelve starting phases. The old crossing threshold exceeded the maximum combined 10.4% change. At 9%, all 48 cases passed, as did the corresponding 48 pose-only cases. All 48 pose-only ±2.2% cases stayed quiet. A negative control with ±15% arm motion opposite ±2% tracking noise failed with only the new travel cutoffs. Requiring each wrist to contribute at least 18% of the crossing fixed this trace. These are development fixtures. See web/SIX_SEVEN.md for limitations.
+
+Local SQLite tested room admission, isolation, expiry and collision handling. During the v3 public check, two synthetic API seats completed a three-round knockout and rematch. A separate HttpTransport pair agreed on first-hit HP. No real camera, recorded hands or public load test was used.

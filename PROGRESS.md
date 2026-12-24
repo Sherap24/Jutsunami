@@ -139,3 +139,7 @@ The browser game now opens each 1v1 with two original comedy attacks. The third 
 Six Seven now accepts smaller alternating movements and can follow wrists via a local pose model if fingers disappear. [The comparison](web/SIX_SEVEN.md) documents source projects, controlled results and physical testing limits.
 
 Jutsunami Online now has project-specific instructions for a main orchestrator and three on-demand specialist agents. See [project roles](AGENTS.md#jutsunami-online-orchestration).
+
+## Browser project update
+
+[Public friend playtest](web/PLAYTEST.md) launched on Sites. Six Seven now accepts smaller two-hand motions and rejects a noisy resting-hand regression. See [sprint verification](SPRINT_PROGRESS.md) and [current handoff](NEXT_SESSION.md). The preceding desktop project history is separate.

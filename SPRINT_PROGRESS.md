@@ -26,3 +26,9 @@
 ## Main orchestrator and specialist threads
 
 - The main conversation coordinates vision, duel and QA. All three returned read-only handoffs. Project-scoped profiles live under .codex/agents/ and the routing rules are in AGENTS.md. The profiles were checked as TOML and linked from the project instructions. The 26 web tests passed. No gameplay changes.
+
+## Hosted friend playtest and motion follow-up
+
+- Published the owner-approved public link using Sites, with a Worker and D1. Version 3 is live. Checked availability before camera setup, two-seat isolation, replay safety, concurrent finish, match recovery and bounded admission. See [the playtest and scaling notes](web/PLAYTEST.md).
+- Live verification used two disposable seats. The API script completed three rounds, a contested finish, KO, rematch and leave. A second run using the client HttpTransport confirmed invite availability, both ready votes and a synchronized 66–100 score. The published Practice and Play a Friend menus opened in Chrome without login.
+- Reduced the Six Seven crossing threshold to 9% and eased calibration and uneven-height requirements. Added a minimum contribution per hand after independent QA caught one-arm noise. All 31 Node tests passed. Both builds and type checks passed. Eight local Chromium scenarios passed, followed by four targeted passes after the final guard. Python passed 162 tests, compileall and Ruff. Physical device accuracy and high-load public capacity remain unverified.
